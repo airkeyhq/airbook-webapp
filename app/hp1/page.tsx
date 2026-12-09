@@ -82,7 +82,7 @@ const FEATURE_ACCORDION_CARDS = [
     description:
       'Automate appointment reminders and daily front-desk tasks so you can focus on your clients.',
     mascot: '/hp1-mirror/assets/images/LPdufcuk7MyTCls6kV1b0xX47WQ.png',
-    preview: '/hp1-mirror/assets/images/t8P00E5cZjqMUE2I7Xiq3PqjJts.jpg',
+    preview: '/hp1-mirror/assets/images/save-time.png',
     previewAlt: 'Automated reminders and daily schedule preview',
   },
   {
@@ -116,7 +116,7 @@ const CLARITY_FEATURES = [
       { label: 'Visit History', icon: <AirBookFeatureIcon id="visit-history" className="w-6 h-6 flex-shrink-0" /> },
       { label: 'Rebooking', icon: <AirBookFeatureIcon id="rebooking" className="w-6 h-6 flex-shrink-0" /> },
     ],
-    image: '/hp1-mirror/assets/images/y7ButnPqoHClAUMwzF6HrUNKk.jpg',
+    image: '/hp1-mirror/assets/images/specs.png',
     imageAlt: 'Client management workspace preview',
   },
   {
@@ -129,7 +129,7 @@ const CLARITY_FEATURES = [
       { label: 'SMS Reminders', icon: <AirBookFeatureIcon id="sms-reminders" className="w-6 h-6 flex-shrink-0" /> },
       { label: 'Walk-In Kiosk', icon: <AirBookFeatureIcon id="walk-in-kiosk" className="w-6 h-6 flex-shrink-0" /> },
     ],
-    image: '/hp1-mirror/assets/images/e2Jp8RyhebvUfizfkcC3LdY1Sw0.jpg',
+    image: '/hp1-mirror/assets/images/bookings.png',
     imageAlt: 'Booking and walk-in calendar preview',
   },
   {
@@ -141,7 +141,7 @@ const CLARITY_FEATURES = [
       { label: 'Tips & Splits', icon: <AirBookFeatureIcon id="tips-splits" className="w-6 h-6 flex-shrink-0" /> },
       { label: 'Packages', icon: <AirBookFeatureIcon id="packages" className="w-6 h-6 flex-shrink-0" /> },
     ],
-    image: '/hp1-mirror/assets/images/0d3S2AESGnOcvHcfd3slO6tlK80.jpg',
+    image: '/hp1-mirror/assets/images/pos.png',
     imageAlt: 'POS and payments preview',
   },
 ];
