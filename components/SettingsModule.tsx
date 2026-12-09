@@ -20,6 +20,18 @@ import { StatCard } from '@/components/StatCard';
 import { getAvatarUrl } from '@/lib/avatars';
 import { GeofenceSettingsCard } from '@/components/geofence/GeofenceSettingsCard';
 import { Icon } from '@/components/primitives/Icon';
+import { ModuleHeader } from '@/components/primitives/ModuleHeader';
+import { Pagination } from '@/components/primitives/Pagination';
+import { TagInput } from '@/components/primitives/TagInput';
+import { PillButton, PillGroup } from '@/components/primitives/PillButton';
+import { Badge } from '@/components/primitives/Badge';
+import { Skeleton } from '@/components/primitives/Skeleton';
+import { Switch } from '@/components/primitives/Switch';
+import { ProgressRing } from '@/components/primitives/ProgressRing';
+import { RollingNumber } from '@/components/primitives/RollingNumber';
+import { ActionFooter } from '@/components/primitives/ActionFooter';
+import { Avatar } from '@/components/primitives/Avatar';
+import { AvatarUploadPill } from '@/components/primitives/AvatarUploadPill';
 import {
   Person24Filled,
   Person24Regular,
@@ -133,16 +145,20 @@ function Toggle({
 }
 
 /* ─── Section wrapper (Level 1 Envelope Card) ─── */
-function Section({ title, icon: Icon, children }: { title: string; icon: React.ElementType; children: React.ReactNode }) {
+function Section({ title, icon: Icon, trayHeaderRight, trayFooter, children }: { title: string; icon: React.ElementType; trayHeaderRight?: React.ReactNode; trayFooter?: React.ReactNode; children: React.ReactNode }) {
   return (
     <Card
       variant="envelope"
       trayHeader={
-        <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
-          <Icon className="w-4 h-4 text-[var(--text-secondary)]" />
-          <span>{title}</span>
-        </h3>
+        <div className="flex items-center justify-between gap-3 w-full">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
+            <Icon className="w-4 h-4 text-[var(--text-secondary)]" />
+            <span>{title}</span>
+          </h3>
+          {trayHeaderRight}
+        </div>
       }
+      trayFooter={trayFooter}
       innerClassName="space-y-4"
     >
       {children}
@@ -209,6 +225,10 @@ export const SettingsModule: React.FC = () => {
   const [editingStationName, setEditingStationName] = useState('');
   const [editingStationCategory, setEditingStationCategory] = useState('Hair & Styling');
   const { data: session } = useSession();
+  const [sessionsPage, setSessionsPage] = useState(1);
+  const SESSIONS_PER_PAGE = 5;
+  const clientTagPresets = useAirBookStore((s) => s.clientTagPresets);
+  const setClientTagPresets = useAirBookStore((s) => s.setClientTagPresets);
   const { t, language, setLanguage, availableLanguages } = useTranslation();
   const { toasts, addToast, dismiss } = useToast();
 
@@ -597,16 +617,49 @@ export const SettingsModule: React.FC = () => {
     addToast('Add-on modules updated.', 'success');
   };
 
-  return (
-    <div className="w-full max-w-5xl mx-auto p-4 sm:p-6 md:p-8 space-y-6 pb-24">
-      {/* Header */}
-      <div>
-        <h2 className="text-xl font-extrabold text-[var(--text-primary)] tracking-tight">{t('settingsTitle')}</h2>
-        <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-          {t('settingsDesc')}
-        </p>
-      </div>
+  const activeTabItem = TAB_LIST.find((tab) => tab.id === activeTab);
 
+  return (
+    <div className="flex-1 flex flex-col overflow-hidden">
+      <ModuleHeader
+        items={[
+          { label: t('settingsTitle') },
+          ...(activeTabItem ? [{ label: t(activeTabItem.labelKey as any) }] : []),
+        ]}
+        right={
+          activeTab === 'profile' ? (
+            <PillButton
+              variant="primary"
+              size="md"
+              onClick={() => saveProfile({ preventDefault: () => {} } as React.FormEvent)}
+            >
+              <Icon filled={Save24Filled} size="sm" />
+              <span>{t('save')}</span>
+            </PillButton>
+          ) : activeTab === 'workspace' ? (
+            <PillButton
+              variant="primary"
+              size="md"
+              onClick={() => saveWorkspace({ preventDefault: () => {} } as React.FormEvent)}
+            >
+              <Icon filled={Save24Filled} size="sm" />
+              <span>{t('save')}</span>
+            </PillButton>
+          ) : activeTab === 'geofence' ? (
+            <PillButton
+              variant="primary"
+              size="md"
+              type="submit"
+              form="geofence-settings-form"
+            >
+              <Icon filled={Save24Filled} size="sm" />
+              <span>{t('save')}</span>
+            </PillButton>
+          ) : undefined
+        }
+      />
+      <div className="flex-1 overflow-y-auto p-4">
+        <div className="w-full max-w-5xl mx-auto p-4 sm:p-6 md:p-8 space-y-6 pb-24">
       {/* Main 2-Column Responsive Layout: Left Nav Rail + Right Content Surface */}
       <div className="flex flex-col md:flex-row gap-6 items-start">
         {/* Left Navigation Rail (Desktop: Vertical Sidebar / Mobile: Horizontal Swipe Strip) */}
@@ -619,14 +672,21 @@ export const SettingsModule: React.FC = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-left whitespace-nowrap md:w-full cursor-pointer ${
+                className={`relative flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors text-left whitespace-nowrap md:w-full cursor-pointer ${
                   isActive
-                    ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-xs font-extrabold'
+                    ? 'text-[var(--text-primary)] font-extrabold'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <Icon className="w-4 h-4 flex-shrink-0 text-[var(--text-secondary)]" />
-                <span>{t(tab.labelKey as any)}</span>
+                {isActive && (
+                  <motion.span
+                    layoutId="settingsNavActivePill"
+                    transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                    className="absolute inset-0 rounded-xl bg-[var(--bg-primary)] shadow-xs"
+                  />
+                )}
+                <Icon className="relative z-10 w-4 h-4 flex-shrink-0 text-[var(--text-secondary)]" />
+                <span className="relative z-10">{t(tab.labelKey as any)}</span>
               </button>
             );
           })}
@@ -664,18 +724,13 @@ export const SettingsModule: React.FC = () => {
                       }
                     }}
                   />
-                  <div className="w-14 h-14 rounded-2xl border border-[var(--border-subtle)] bg-black/5 dark:bg-white/5 flex items-center justify-center shadow-md overflow-hidden relative flex-shrink-0">
-                    <img src={getAvatarUrl(profileName || 'Operator', avatarUrl)} alt={profileName} className="w-full h-full object-cover" />
-                  </div>
+                  <AvatarUploadPill
+                    src={getAvatarUrl(profileName || 'Operator', avatarUrl)}
+                    fallback={(profileName || 'U').charAt(0)}
+                    label={avatarUrl ? t('changePhoto') : t('uploadPhoto')}
+                    onClick={() => profilePhotoRef.current?.click()}
+                  />
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => profilePhotoRef.current?.click()}
-                      className="px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/10 text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5 hover:bg-black/10 transition-colors"
-                    >
-                      <Icon filled={Add24Filled} size="sm" className="w-3.5 h-3.5" />
-                      <span>{avatarUrl ? t('changePhoto') : t('uploadPhoto')}</span>
-                    </button>
                     {avatarUrl && (
                       <button
                         type="button"
@@ -707,15 +762,6 @@ export const SettingsModule: React.FC = () => {
                     }
                   />
                 </div>
-
-                <motion.button
-                  whileTap={{ scale: 0.97 }}
-                  type="submit"
-                  className="btn-primary self-start"
-                >
-                  <Icon filled={Save24Filled} size="sm" />
-                  <span>{t('save')}</span>
-                </motion.button>
               </form>
             </Section>
 
@@ -726,27 +772,39 @@ export const SettingsModule: React.FC = () => {
                   <p className="text-xs font-bold text-[var(--text-primary)]">{t('languageSetting')}</p>
                   <p className="text-[11px] text-[var(--text-secondary)]">{t('languageSelect')}</p>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5 bg-black/5 dark:bg-white/5 p-1 rounded-2xl border border-black/10 dark:border-white/10">
-                  {availableLanguages.map((lang) => (
-                    <button
-                      key={lang.id}
-                      type="button"
-                      onClick={() => setLanguage(lang.id)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                        language === lang.id
-                          ? 'bg-white dark:bg-gray-800 text-[var(--text-primary)] shadow-sm'
-                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      <img
-                        src={`https://hatscripts.github.io/circle-flags/flags/${lang.flagCode}.svg`}
-                        alt={lang.label}
-                        className="w-4 h-4 rounded-full object-cover flex-shrink-0"
-                      />
-                      <span>{lang.label}</span>
-                    </button>
-                  ))}
-                </div>
+                <PillGroup className="flex-wrap">
+                  {availableLanguages.map((lang) => {
+                    const isActive = language === lang.id;
+                    return (
+                      <PillButton
+                        key={lang.id}
+                        variant="ghost"
+                        size="sm"
+                        active={isActive}
+                        onClick={() => setLanguage(lang.id)}
+                        className={`relative !bg-transparent ${
+                          isActive ? '!text-[var(--text-primary)] font-extrabold' : ''
+                        }`}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="settingsLanguagePill"
+                            transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                            className="absolute inset-0 rounded-full bg-white dark:bg-gray-800 shadow-sm"
+                          />
+                        )}
+                        <span className="relative z-10 flex items-center gap-1.5">
+                          <img
+                            src={`https://hatscripts.github.io/circle-flags/flags/${lang.flagCode}.svg`}
+                            alt={lang.label}
+                            className="w-4 h-4 rounded-full object-cover flex-shrink-0"
+                          />
+                          <span>{lang.label}</span>
+                        </span>
+                      </PillButton>
+                    );
+                  })}
+                </PillGroup>
               </div>
             </Section>
 
@@ -879,16 +937,6 @@ export const SettingsModule: React.FC = () => {
                     />
                   </div>
 
-                  <div className="flex justify-end pt-1">
-                    <motion.button
-                      whileTap={{ scale: 0.97 }}
-                      type="submit"
-                      disabled={isSavingZelle}
-                      className="btn-primary px-5 py-2 text-xs font-bold"
-                    >
-                      <span>{isSavingZelle ? t('loading') : t('save')}</span>
-                    </motion.button>
-                  </div>
                 </form>
               </div>
             </Section>
@@ -908,13 +956,12 @@ export const SettingsModule: React.FC = () => {
                         {t('emailNotifsDesc')}
                       </p>
                     </div>
-                    <Toggle
-                      enabled={notifEmail}
-                      onToggle={() => {
-                        setNotifEmail(!notifEmail);
+                    <Switch
+                      checked={notifEmail}
+                      onChange={(checked) => {
+                        setNotifEmail(checked);
                         addToast(t('settingsSaved'), 'success');
                       }}
-                      color="bg-black dark:bg-white"
                     />
                   </div>
 
@@ -960,13 +1007,12 @@ export const SettingsModule: React.FC = () => {
                         {t('smsNotifsDesc')}
                       </p>
                     </div>
-                    <Toggle
-                      enabled={notifSMS}
-                      onToggle={() => {
-                        setNotifSMS(!notifSMS);
+                    <Switch
+                      checked={notifSMS}
+                      onChange={(checked) => {
+                        setNotifSMS(checked);
                         addToast(t('settingsSaved'), 'success');
                       }}
-                      color="bg-black dark:bg-white"
                     />
                   </div>
 
@@ -1006,97 +1052,97 @@ export const SettingsModule: React.FC = () => {
                         {t('pushNotifsDesc')}
                       </p>
                     </div>
-                    <Toggle
-                      enabled={notifPush}
-                      onToggle={() => {
-                        setNotifPush(!notifPush);
+                    <Switch
+                      checked={notifPush}
+                      onChange={(checked) => {
+                        setNotifPush(checked);
                         addToast(t('settingsSaved'), 'success');
                       }}
-                      color="bg-black dark:bg-white"
                     />
                   </div>
 
                   <div className="pt-2 border-t border-black/5 dark:border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <div className="flex items-center gap-2">
                       <span className="text-[11px] text-[var(--text-secondary)]">{t('notifPushPermission')}:</span>
-                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ${
-                        pushPermission === 'granted'
-                          ? 'bg-black/5 dark:bg-white/10 text-[var(--text-primary)] border-[var(--border-subtle)]'
-                          : 'bg-black/5 dark:bg-white/5 text-[var(--text-muted)] border-[var(--border-subtle)]'
-                      }`}>
+                      <Badge
+                        variant={pushPermission === 'granted' ? 'success' : 'subtle'}
+                        size="xs"
+                      >
                         {pushPermission === 'granted'
                           ? t('permissionGranted')
                           : pushPermission === 'denied'
                           ? t('permissionDenied')
                           : t('permissionDefault')}
-                      </span>
+                      </Badge>
                     </div>
 
                     {pushPermission !== 'granted' && (
-                      <button
-                        type="button"
+                      <PillButton
+                        size="sm"
                         onClick={handleRequestPush}
-                        className="px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] hover:bg-black/5 dark:hover:bg-white/10 text-[11px] font-bold text-[var(--text-primary)] transition-colors self-start sm:self-auto cursor-pointer"
                       >
                         {t('enablePushNotifications')}
-                      </button>
+                      </PillButton>
                     )}
                   </div>
                 </div>
 
-                {/* Notification Actions Toolbar */}
-                <div className="flex items-center gap-2.5 pt-1">
-                  <motion.button
-                    whileTap={{ scale: 0.97 }}
-                    type="button"
-                    onClick={() => addToast(t('settingsSaved'), 'success')}
-                    className="btn-primary"
-                  >
-                    <Icon filled={Save24Filled} size="sm" />
-                    <span>{t('save')}</span>
-                  </motion.button>
-
-                  <button
-                    type="button"
+                {/* Notification Test Action */}
+                <div className="pt-1">
+                  <PillButton
+                    size="lg"
                     disabled={isSendingTestNotif}
                     onClick={handleSendTestNotification}
-                    className="h-10 px-4 rounded-2xl border border-[var(--border-subtle)] hover:bg-black/5 dark:hover:bg-white/5 active:scale-97 text-xs font-bold text-[var(--text-primary)] transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
                   >
                     <Icon filled={Send24Filled} size="sm" />
                     <span>{isSendingTestNotif ? t('loading') : t('sendTestNotification')}</span>
-                  </button>
+                  </PillButton>
                 </div>
               </div>
             </Section>
 
             {/* Active Sessions & Device Security Card */}
-            <Section title={t('activeSessionsTitle')} icon={ShieldCheckmark24Regular}>
-              <div className="space-y-3.5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <p className="text-xs text-[var(--text-secondary)]">
-                    {t('activeSessionsDesc')}
-                  </p>
-                  {sessionsList.length > 1 && (
-                    <button
-                      type="button"
-                      disabled={isRevokingSession}
-                      onClick={handleRevokeAllOthers}
-                      className="px-3 py-1.5 rounded-xl border border-red-500/20 bg-red-500/5 hover:bg-red-500/10 text-xs font-bold text-red-600 dark:text-red-400 transition-colors flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
-                    >
-                      <Icon filled={Dismiss24Filled} size="sm" className="w-3.5 h-3.5" />
-                      <span>{t('revokeAllOtherSessions')}</span>
-                    </button>
-                  )}
-                </div>
-
+            <Section
+              title={t('activeSessionsTitle')}
+              icon={ShieldCheckmark24Regular}
+              trayHeaderRight={
+                sessionsList.filter((s) => !s.isCurrent).length > 0 ? (
+                  <button
+                    type="button"
+                    disabled={isRevokingSession}
+                    onClick={handleRevokeAllOthers}
+                    className="px-3 py-1.5 rounded-full bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/20 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Icon filled={Dismiss24Filled} size="sm" className="w-3.5 h-3.5" />
+                    <span>{t('revokeAllOtherSessions')}</span>
+                  </button>
+                ) : undefined
+              }
+              trayFooter={
+                sessionsList.length > SESSIONS_PER_PAGE ? (
+                  <div className="flex justify-end">
+                    <Pagination
+                      page={sessionsPage}
+                      totalPages={Math.ceil(sessionsList.length / SESSIONS_PER_PAGE)}
+                      onChange={setSessionsPage}
+                      className="!border-0 !bg-transparent !shadow-none !p-0"
+                    />
+                  </div>
+                ) : undefined
+              }
+            >
+                <div className="-m-4 sm:-m-5">
                 {/* Structured Interactive Sessions List */}
-                <div className="divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden bg-[var(--bg-primary)]">
-                  {sessionsList.length === 0 ? (
-                    <div className="p-4 text-center text-xs text-[var(--text-secondary)]">
-                      {t('noOtherSessions')}
-                    </div>
-                  ) : (
-                    sessionsList.map((s) => {
+                {sessionsList.length === 0 ? (
+                  <div className="p-4 sm:p-5">
+                    <EmptyState
+                      icon={ShieldCheckmark24Regular}
+                      title={t('noOtherSessions')}
+                    />
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[var(--border-subtle)]">
+                    {sessionsList.slice((sessionsPage - 1) * SESSIONS_PER_PAGE, sessionsPage * SESSIONS_PER_PAGE).map((s) => {
                       const isMobile = s.device?.deviceType === 'mobile';
                       const isTablet = s.device?.deviceType === 'tablet';
                       const IconComponent = isMobile ? Phone24Regular : isTablet ? Tablet24Regular : Laptop24Regular;
@@ -1140,9 +1186,9 @@ export const SettingsModule: React.FC = () => {
                           )}
                         </div>
                       );
-                    })
-                  )}
-                </div>
+                    })}
+                  </div>
+                )}
               </div>
             </Section>
           </motion.div>
@@ -1158,16 +1204,22 @@ export const SettingsModule: React.FC = () => {
             transition={{ duration: 0.15 }}
             className="space-y-4"
           >
+            <Section title="Client Tags" icon={Sparkle24Regular}>
+              <TagInput
+                label="Registered Tag Suggestions"
+                tags={clientTagPresets}
+                onChange={setClientTagPresets}
+                placeholder="Add preset tag (press Enter)..."
+              />
+            </Section>
             <Section title={t('brandingTitle')} icon={Link24Regular}>
               <form onSubmit={saveWorkspace} className="space-y-4">
                 {/* Logo */}
-                <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-2xl bg-black text-white dark:bg-white dark:text-black flex items-center justify-center font-extrabold text-xl shadow-md">
-                    {wsName.charAt(0)}
-                  </div>
-                  <button type="button" className="px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/10 text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5 hover:bg-black/10 transition-colors">
-                    <Icon filled={Add24Filled} size="sm" className="w-3.5 h-3.5" /><span>{t('uploadLogo')}</span>
-                  </button>
+                <div className="flex items-center">
+                  <AvatarUploadPill
+                    fallback={wsName.charAt(0)}
+                    label={t('uploadLogo')}
+                  />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -1207,39 +1259,58 @@ export const SettingsModule: React.FC = () => {
                     ]}
                   />
                 </div>
-                <motion.button whileTap={{ scale: 0.97 }} type="submit" className="btn-primary self-start">
-                  <Icon filled={Save24Filled} size="sm" />
-                  <span>{t('save')}</span>
-                </motion.button>
               </form>
             </Section>
 
             {/* Chairs & Workstations Manager - Action -> Trigger UX */}
-            <div className="p-5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] space-y-4 shadow-xs">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
-                  <Icon regular={Building24Regular} size="sm" tone="secondary" />
-                  <span>{t('chairsAndStations')}</span>
-                  <span className="text-[10px] font-mono font-extrabold text-[var(--text-secondary)] bg-black/5 dark:bg-white/10 px-2 py-0.5 rounded-full border border-[var(--border-subtle)]">
-                    {stations.length} {t('statusActive')}
-                  </span>
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNewStationName('');
-                    setNewStationCategory('Hair & Styling');
-                    setIsAddStationModalOpen(true);
-                  }}
-                  className="btn-primary"
-                >
-                  <Icon filled={Add24Filled} size="sm" />
-                  <span>{t('addStation')}</span>
-                </button>
-              </div>
+            <Card
+              variant="envelope"
+              innerClassName="space-y-4"
+              trayHeader={
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
+                    <Icon regular={Building24Regular} size="sm" tone="secondary" />
+                    <span>{t('chairsAndStations')}</span>
+                    <Badge variant="subtle" size="xs" className="font-mono">
+                      {stations.length} {t('statusActive')}
+                    </Badge>
+                  </h3>
+                  {stations.length > 0 && (
+                    <PillButton
+                      variant="primary"
+                      size="lg"
+                      onClick={() => {
+                        setNewStationName('');
+                        setNewStationCategory('Hair & Styling');
+                        setIsAddStationModalOpen(true);
+                      }}
+                    >
+                      <Icon filled={Add24Filled} size="sm" />
+                      <span>{t('addStation')}</span>
+                    </PillButton>
+                  )}
+                </div>
+              }
+            >
 
-              {/* Structured Interactive List */}
-              <div className="divide-y divide-black/5 dark:divide-white/5 border border-black/5 dark:border-white/10 rounded-2xl overflow-hidden bg-black/[0.02] dark:bg-white/[0.02]">
+              {/* Structured Interactive List or EmptyState */}
+              {stations.length === 0 ? (
+                <EmptyState
+                  icon={Building24Regular}
+                  title="No stations yet"
+                  description="Add chairs or workstations to organize your floor."
+                  action={{
+                    label: t('addStation'),
+                    icon: Add24Filled,
+                    onClick: () => {
+                      setNewStationName('');
+                      setNewStationCategory('Hair & Styling');
+                      setIsAddStationModalOpen(true);
+                    },
+                  }}
+                />
+              ) : (
+                <div className="divide-y divide-black/5 dark:divide-white/5 border border-black/5 dark:border-white/10 rounded-2xl overflow-hidden bg-black/[0.02] dark:bg-white/[0.02]">
                 {stations.map((stn) => (
                   <div
                     key={stn.id}
@@ -1291,8 +1362,9 @@ export const SettingsModule: React.FC = () => {
                     </div>
                   </div>
                 ))}
-              </div>
-            </div>
+                </div>
+              )}
+            </Card>
 
             <Section title={t('bookingPolicies')} icon={Clock24Regular}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -1323,37 +1395,23 @@ export const SettingsModule: React.FC = () => {
                   <p className="text-xs font-bold text-[var(--text-primary)]">{t('noShowFee')}</p>
                   <p className="text-[11px] text-[var(--text-secondary)]">{t('noShowNoticeDesc')}</p>
                 </div>
-                <Toggle enabled={noShowFee} onToggle={() => setNoShowFee(!noShowFee)} color="bg-orange-500" />
+                <Switch checked={noShowFee} onChange={setNoShowFee} />
               </div>
-              <motion.button
-                whileTap={{ scale: 0.97 }}
-                type="button"
-                onClick={() => addToast('Booking policies saved.', 'success')}
-                className="btn-primary"
-              >
-                <Icon filled={Save24Filled} active size="md" />
-                <span>{t('save')}</span>
-              </motion.button>
             </Section>
 
             {/* POS Passcode & Station Auto-Lock Security */}
             <Section title={t('posAutoLockTitle')} icon={LockClosed24Regular}>
-              <p className="text-xs text-[var(--text-secondary)] -mt-1">
-                {t('posAutoLockDesc')}
-              </p>
-
               <div className="flex items-center justify-between p-3.5 rounded-2xl bg-black/5 dark:bg-white/5 border border-[var(--border-subtle)]">
                 <div>
                   <p className="text-xs font-bold text-[var(--text-primary)]">{t('posAutoLockToggle')}</p>
                   <p className="text-[11px] text-[var(--text-secondary)]">{t('posAutoLockDesc')}</p>
                 </div>
-                <Toggle
-                  enabled={posSecurityEnabled}
-                  onToggle={() => {
-                    setPosSecurityEnabled(!posSecurityEnabled);
+                <Switch
+                  checked={posSecurityEnabled}
+                  onChange={(checked) => {
+                    setPosSecurityEnabled(checked);
                     addToast(t('settingsSaved'), 'success');
                   }}
-                  color="bg-black dark:bg-white"
                 />
               </div>
 
@@ -1429,14 +1487,14 @@ export const SettingsModule: React.FC = () => {
               )}
 
               <div className="flex items-center gap-2.5 pt-1">
-                <button
-                  type="button"
+                <PillButton
+                  variant="primary"
+                  size="lg"
                   onClick={() => lockPos()}
-                  className="btn-primary"
                 >
                   <Icon filled={LockClosed24Filled} size="sm" />
                   <span>{t('lockStation')}</span>
-                </button>
+                </PillButton>
               </div>
             </Section>
 
@@ -1474,6 +1532,8 @@ export const SettingsModule: React.FC = () => {
             ? t('statusPastDue')
             : subscriptionStatus === 'canceled'
             ? t('statusCanceled')
+            : tier !== 'free'
+            ? t('statusActive')
             : t('statusFree');
 
           return (
@@ -1485,127 +1545,101 @@ export const SettingsModule: React.FC = () => {
               transition={{ duration: 0.15 }}
               className="space-y-6"
             >
-              {/* Header Title & Desc */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
-                <div>
-                  <h3 className="text-sm sm:text-base font-black text-[var(--text-primary)] flex items-center gap-2">
-                    <Icon regular={Payment24Regular} size="sm" className="text-[#2BB5FF]" />
-                    <span>{t('billingSettingsTitle')}</span>
-                  </h3>
-                  <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                    {t('billingSettingsDesc')}
+              {/* Current Active Plan Card */}
+              <Card
+                variant="envelope-flush"
+                innerClassName="relative overflow-hidden"
+                trayHeader={
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                      {t('currentPlanLabel')}
+                    </span>
+                    <Badge variant="success" size="xs">
+                      {statusDisplay}
+                    </Badge>
+                  </div>
+                }
+              >
+                <div className="p-5 sm:p-6 space-y-6">
+                <div className="space-y-1 relative z-10">
+                  <h2 className="text-2xl sm:text-3xl font-black text-[var(--text-primary)] tracking-tight">
+                    {planInfo.name}
+                  </h2>
+                  <p className="text-xs text-[var(--text-secondary)] font-medium">
+                    {tier === 'free' ? '$0 / mo' : `$${planInfo.priceMonthly} / mo (${t('billedYearlyNote')}: $${planInfo.priceYearly}/mo)`}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={openPricingModal}
-                    className="btn-primary text-xs font-black px-4 py-2 rounded-2xl flex items-center gap-2 cursor-pointer shadow-sm"
-                  >
-                    <Icon filled={Sparkle24Filled} size="sm" className="w-3.5 h-3.5" />
-                    <span>{t('changePlanBtn')}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Current Active Plan Card */}
-              <div className="p-6 sm:p-8 rounded-3xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] relative overflow-hidden shadow-xs space-y-6">
-                <div className="absolute top-0 right-0 w-64 h-64 bg-[#2BB5FF]/5 rounded-full blur-3xl pointer-events-none" />
-
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                        {t('currentPlanLabel')}
-                      </span>
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                        {statusDisplay}
-                      </span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
+                  {/* Staff Quota */}
+                  <Card className="!rounded-full !p-1.5 !pr-5 flex items-center gap-3.5">
+                    <ProgressRing
+                      value={Math.min(100, Math.round((staffMembers.length / (limits.maxStaff === Infinity ? staffMembers.length || 1 : limits.maxStaff)) * 100))}
+                      size={64}
+                      strokeWidth={6}
+                      color="primary"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Staff</p>
+                      <p className="text-lg font-black tracking-tight leading-tight text-[var(--text-primary)]">
+                        <RollingNumber value={staffMembers.length} />
+                        <span className="text-xs font-bold text-[var(--text-muted)] ml-1">
+                          / {limits.maxStaff === Infinity ? t('unlimited') : limits.maxStaff}
+                        </span>
+                      </p>
                     </div>
-                    <h2 className="text-2xl sm:text-3xl font-black text-[var(--text-primary)] tracking-tight">
-                      {planInfo.name}
-                    </h2>
-                    <p className="text-xs text-[var(--text-secondary)] font-medium">
-                      {tier === 'free' ? '$0 / mo' : `$${planInfo.priceMonthly} / mo (${t('billedYearlyNote')}: $${planInfo.priceYearly}/mo)`}
-                    </p>
-                  </div>
+                  </Card>
 
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                    <button
-                      type="button"
-                      disabled={isOpeningPortal}
-                      onClick={handleOpenBillingPortal}
-                      className="btn-secondary text-xs font-bold px-4 py-2.5 rounded-2xl flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <Icon filled={Open24Filled} size="sm" className="w-3.5 h-3.5" />
-                      <span>{isOpeningPortal ? t('redirectingToStripe') : t('manageBillingPortal')}</span>
-                    </button>
-                  </div>
-                </div>
-
-                <p className="text-[11px] text-[var(--text-muted)] border-t border-[var(--border-subtle)] pt-4 leading-relaxed">
-                  {t('manageBillingPortalSub')}
-                </p>
-              </div>
-
-              {/* Resource Quotas & Included Features Grid */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-primary)]">
-                  {t('planUsageTitle')}
-                </h4>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                  {/* Staff Quota Meter */}
-                  <div className="p-4 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-[var(--text-secondary)]">{t('staffQuotaLabel')}</span>
-                      <span className="font-mono font-black text-[var(--text-primary)]">
-                        {staffMembers.length} / {limits.maxStaff === Infinity ? t('unlimited') : limits.maxStaff}
-                      </span>
+                  {/* Location Quota */}
+                  <Card className="!rounded-full !p-1.5 !pr-5 flex items-center gap-3.5">
+                    <ProgressRing
+                      value={Math.min(100, Math.round(((locations.length || 1) / (limits.maxLocations === Infinity ? locations.length || 1 : limits.maxLocations)) * 100))}
+                      size={64}
+                      strokeWidth={6}
+                      color="emerald"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Locations</p>
+                      <p className="text-lg font-black tracking-tight leading-tight text-[var(--text-primary)]">
+                        <RollingNumber value={locations.length || 1} />
+                        <span className="text-xs font-bold text-[var(--text-muted)] ml-1">
+                          / {limits.maxLocations === Infinity ? t('unlimited') : limits.maxLocations}
+                        </span>
+                      </p>
                     </div>
-                    <div className="w-full h-1.5 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden">
-                      <div
-                        className="h-full bg-[#2BB5FF] rounded-full transition-all"
-                        style={{
-                          width: `${Math.min(100, (staffMembers.length / (limits.maxStaff === Infinity ? staffMembers.length || 1 : limits.maxStaff)) * 100)}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Location Quota Meter */}
-                  <div className="p-4 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-[var(--text-secondary)]">{t('locationsQuotaLabel')}</span>
-                      <span className="font-mono font-black text-[var(--text-primary)]">
-                        {locations.length || 1} / {limits.maxLocations === Infinity ? t('unlimited') : limits.maxLocations}
-                      </span>
-                    </div>
-                    <div className="w-full h-1.5 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden">
-                      <div
-                        className="h-full bg-emerald-500 rounded-full transition-all"
-                        style={{
-                          width: `${Math.min(100, ((locations.length || 1) / (limits.maxLocations === Infinity ? locations.length || 1 : limits.maxLocations)) * 100)}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
+                  </Card>
 
                   {/* SMS Credits Quota */}
-                  <div className="p-4 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-[var(--text-secondary)]">SMS Credits / Mo</span>
-                      <span className="font-mono font-black text-[var(--text-primary)]">
-                        {limits.smsCreditsPerMonth}
-                      </span>
+                  <Card className="!rounded-full !p-1.5 !pr-5 flex items-center gap-3.5">
+                    <ProgressRing
+                      value={100}
+                      size={64}
+                      strokeWidth={6}
+                      color="primary"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">SMS Credits</p>
+                      <p className="text-lg font-black tracking-tight leading-tight text-[var(--text-primary)]">
+                        <RollingNumber value={limits.smsCreditsPerMonth} />
+                      </p>
                     </div>
-                    <div className="w-full h-1.5 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden">
-                      <div className="h-full bg-purple-500 rounded-full w-full" />
-                    </div>
-                  </div>
+                  </Card>
                 </div>
-              </div>
+                </div>
+
+                <ActionFooter
+                  bordered
+                  leading={
+                    <span className="text-[11px] text-[var(--text-muted)]">
+                      {t('manageBillingPortalSub')}
+                    </span>
+                  }
+                  secondaryLabel={isOpeningPortal ? t('redirectingToStripe') : 'Manage Invoices & Cards'}
+                  onSecondaryClick={handleOpenBillingPortal}
+                  primaryLabel="Upgrade"
+                  onPrimaryClick={openPricingModal}
+                />
+              </Card>
             </motion.div>
           );
         })()}
@@ -1733,35 +1767,23 @@ export const SettingsModule: React.FC = () => {
                             <div className="flex items-center gap-1.5">
                               <h4 className="text-xs font-bold text-[var(--text-primary)]">{mod.title}</h4>
                               {!canAccessAddons && (
-                                <span className="px-1.5 py-0.2 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[9px] font-extrabold flex items-center gap-0.5">
+                                <Badge variant="warning" size="xs">
                                   <Icon regular={LockClosed24Regular} className="w-2.5 h-2.5" /> Beta
-                                </span>
+                                </Badge>
                               )}
                             </div>
                             <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 leading-snug">{mod.desc}</p>
                           </div>
                         </div>
-                        <Toggle
-                          enabled={mod.val}
-                          onToggle={() => canAccessAddons && toggleAddon(mod.id)}
-                          color={mod.color}
-                          locked={!canAccessAddons}
+                        <Switch
+                          checked={mod.val}
+                          onChange={() => canAccessAddons && toggleAddon(mod.id)}
+                          disabled={!canAccessAddons}
                         />
                       </div>
                     );
                   })}
                 </div>
-
-                <motion.button
-                  whileTap={{ scale: 0.97 }}
-                  type="button"
-                  disabled={!canAccessAddons}
-                  onClick={saveAddons}
-                  className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <Icon filled={Save24Filled} size="sm" />
-                  <span>{t('save')}</span>
-                </motion.button>
               </Section>
             </motion.div>
           );
@@ -1790,36 +1812,36 @@ export const SettingsModule: React.FC = () => {
                   </p>
                 </div>
 
-                <button
-                  type="button"
+                <PillButton
+                  variant="primary"
+                  size="lg"
                   onClick={handleExportComplianceCsv}
-                  className="btn-primary flex-shrink-0"
+                  className="flex-shrink-0"
                 >
                   <Icon filled={DocumentCheckmark24Filled} size="sm" />
                   <span>{t('exportAuditReport')}</span>
-                </button>
+                </PillButton>
               </div>
 
               {/* Inline Trust & Security Badges Strip */}
-              <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-2.5">
-                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10 text-xs font-mono font-bold text-[var(--text-primary)]">
-                  <span className="font-extrabold text-[var(--text-primary)]">{complianceLogs.length}</span>
-                  <span className="text-[11px] font-sans text-[var(--text-secondary)]">{t('totalAuditEvents')}</span>
-                </div>
+              <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-2">
+                <Badge variant="subtle" size="md">
+                  <span className="font-mono font-extrabold text-[var(--text-primary)]">{complianceLogs.length}</span>
+                  <span>{t('totalAuditEvents')}</span>
+                </Badge>
 
-                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 border border-[var(--border-subtle)] text-[var(--text-secondary)] text-xs font-semibold">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  <span>{t('kmsEncryption')} ({t('kmsActive')})</span>
-                </div>
+                <Badge variant="success" size="md" dot>
+                  {t('kmsEncryption')} ({t('kmsActive')})
+                </Badge>
 
-                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 border border-[var(--border-subtle)] text-[var(--text-secondary)] text-xs font-semibold">
+                <Badge variant="subtle" size="md">
                   <Icon regular={CheckmarkCircle24Regular} size="sm" className="w-3.5 h-3.5" />
                   <span>{t('hipaaVerified')}</span>
-                </div>
+                </Badge>
 
-                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10 text-xs font-medium text-[var(--text-muted)]">
-                  <span>{t('zeroKnowledgeKeyVault')}</span>
-                </div>
+                <Badge variant="subtle" size="md">
+                  {t('zeroKnowledgeKeyVault')}
+                </Badge>
               </div>
             </div>
 
@@ -1856,7 +1878,20 @@ export const SettingsModule: React.FC = () => {
 
               {/* Log Stream Content / Standard EmptyState */}
               {loadingCompliance ? (
-                <div className="p-8 text-center text-xs text-[var(--text-secondary)]">{t('loadingComplianceLogs')}</div>
+                <div className="p-5 space-y-3">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="flex items-center justify-between gap-4 py-2">
+                      <div className="flex items-center gap-3 flex-1">
+                        <Skeleton className="w-8 h-8 rounded-full flex-shrink-0" />
+                        <div className="space-y-1.5 flex-1 max-w-xs">
+                          <Skeleton className="h-3.5 w-2/3 rounded-full" />
+                          <Skeleton className="h-2.5 w-1/2 rounded-full" />
+                        </div>
+                      </div>
+                      <Skeleton className="h-6 w-20 rounded-full flex-shrink-0" />
+                    </div>
+                  ))}
+                </div>
               ) : complianceLogs.filter((log) => complianceFilter === 'all' || log.action === complianceFilter).length === 0 ? (
                 <div className="p-4 sm:p-6">
                   <EmptyState
@@ -2416,6 +2451,8 @@ export const SettingsModule: React.FC = () => {
         onClose={() => setIsAddLocationOpen(false)}
         onLocationCreated={fetchLocations}
       />
+        </div>
+      </div>
     </div>
   );
 };

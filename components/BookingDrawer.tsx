@@ -13,6 +13,10 @@ import {
   PeopleTeam24Regular,
 } from '@fluentui/react-icons';
 import { Icon } from '@/components/primitives/Icon';
+import { Stepper } from '@/components/primitives/Stepper';
+import { ActionFooter } from '@/components/primitives/ActionFooter';
+import { PillButton } from '@/components/primitives/PillButton';
+import { Card } from '@/components/primitives/Card';
 import { CustomSelect } from '@/components/CustomSelect';
 import { FloatingInput } from '@/components/FloatingInput';
 import { useAirBookStore } from '@/lib/store';
@@ -24,6 +28,7 @@ import type { ClientItem } from '@/components/ClientsModule';
 interface ExtraGuestRow {
   id: string;
   guestName: string;
+  guestEmail?: string;
   serviceId: string;
   staffId: string;
 }
@@ -41,6 +46,7 @@ export const BookingDrawer: React.FC = () => {
     isDemoMode,
   } = useAirBookStore();
   const { t } = useTranslation();
+  const [wizardStep, setWizardStep] = useState(0);
   const { addToast } = useToast();
 
   const storeSelectedStaffId = useAirBookStore((s) => s.selectedStaffId);
@@ -294,12 +300,9 @@ export const BookingDrawer: React.FC = () => {
 
             {/* Header Edge-to-Edge Bar */}
             <div className="w-full px-6 py-4 flex items-center justify-between flex-shrink-0 bg-[var(--bg-primary)]">
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-pink-500 animate-pulse" />
-                <h2 className="text-base font-extrabold text-[var(--text-primary)]">
-                  {t('bookingDrawerTitle')}
-                </h2>
-              </div>
+              <h2 className="text-base font-extrabold text-[var(--text-primary)]">
+                {t('bookingDrawerTitle')}
+              </h2>
               <motion.button
                 whileTap={{ scale: 0.9 }}
                 type="button"
@@ -309,10 +312,21 @@ export const BookingDrawer: React.FC = () => {
                 <Icon filled={Dismiss24Filled} size="lg" />
               </motion.button>
             </div>
-            <div className="w-full h-[1px] bg-[var(--border-subtle)] flex-shrink-0" />
+            <div className="px-6 pb-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)] flex-shrink-0">
+              <Stepper
+                currentStep={wizardStep}
+                steps={[
+                  { id: 'client', label: 'Client & Service' },
+                  { id: 'schedule', label: 'Staff & Time' },
+                  { id: 'review', label: 'Review' },
+                ]}
+              />
+            </div>
 
             {/* Scrollable Form Body */}
             <div className="p-6 pb-10 overflow-y-auto space-y-4 flex-1">
+            {wizardStep === 0 && (
+              <div className="space-y-5">
             {/* Client Name Field with Live Suggestions */}
             <div className="relative space-y-2" ref={suggestionsRef}>
               <FloatingInput
@@ -434,45 +448,26 @@ export const BookingDrawer: React.FC = () => {
             </div>
 
             {/* Service Selection */}
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-                {t('selectService')}
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-1">
-                {services.map((srv) => {
-                  const isSelected = selectedServiceId === srv.id;
-                  return (
-                    <button
-                      type="button"
-                      key={srv.id}
-                      onClick={() => {
-                        setSelectedServiceId(srv.id);
-                        setSelectedColor(srv.color);
-                      }}
-                      className={`flex items-center justify-between p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                        isSelected
-                          ? 'border-blue-500 bg-blue-50/50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 font-semibold shadow-2xs'
-                          : 'border-black/5 dark:border-white/5 bg-black/5 dark:bg-white/5 text-[var(--text-primary)]'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 overflow-hidden">
-                        <span
-                          className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                          style={{ backgroundColor: srv.color }}
-                        />
-                        <span className="text-xs truncate">{srv.name}</span>
-                      </div>
-                      <span className="text-[11px] font-mono text-[var(--text-muted)] flex-shrink-0">
-                        ${srv.price}
-                      </span>
-                    </button>
-                  );
-                })}
+            <CustomSelect
+              label={t("selectService")}
+              value={selectedServiceId}
+              onChange={(val) => {
+                setSelectedServiceId(val);
+                const found = services.find((s) => s.id === val);
+                if (found) setSelectedColor(found.color);
+              }}
+              options={services.map((srv) => ({
+                value: srv.id,
+                label: `${srv.name} ($${srv.price})`,
+              }))}
+            />
               </div>
-            </div>
+            )}
 
-            {/* Staff Selector & Time Picker Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {wizardStep === 1 && (
+              <div className="space-y-5">
+            {/* Staff Selector & Time Picker */}
+            <div className="space-y-4">
               {/* Staff Member */}
               <CustomSelect
                 label={t('selectStaff')}
@@ -506,7 +501,7 @@ export const BookingDrawer: React.FC = () => {
             </div>
 
             {/* Multi-Guest Party Builder */}
-            <div className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)]">
+            <div className="space-y-2.5">
               {extraGuests.map((eg, idx) => (
                 <div
                   key={eg.id}
@@ -538,7 +533,7 @@ export const BookingDrawer: React.FC = () => {
                     className="input-base w-full text-xs"
                   />
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="space-y-3">
                     <CustomSelect
                       value={eg.serviceId}
                       onChange={(val) =>
@@ -567,54 +562,73 @@ export const BookingDrawer: React.FC = () => {
                 </div>
               ))}
 
+              {/* Family & Friends Presets from Client CRM */}
+              {selectedClient?.customSpecs &&
+                selectedClient.customSpecs.some((sp) => sp.label?.startsWith('family:')) &&
+                extraGuests.length < 5 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mr-1">
+                      Family & Friends:
+                    </span>
+                    {selectedClient.customSpecs
+                      .filter((sp) => sp.label?.startsWith('family:'))
+                      .map((sp) => {
+                        const rel = sp.label.slice('family:'.length) || 'Family';
+                        const memberName = sp.value;
+                        return (
+                          <PillButton
+                            key={sp.id}
+                            size="sm"
+                            onClick={() => {
+                              setExtraGuests((prev) => [
+                                ...prev,
+                                {
+                                  id: `guest-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                                  guestName: memberName,
+                                  serviceId: selectedServiceId || services[0]?.id || '',
+                                  staffId: currentStaff?.id || staffMembers[0]?.id || '',
+                                },
+                              ]);
+                            }}
+                          >
+                            + {memberName} ({rel})
+                          </PillButton>
+                        );
+                      })}
+                  </div>
+                )}
+
               {extraGuests.length < 5 && (
-                <button
-                  type="button"
+                <PillButton
+                  size="sm"
                   onClick={handleAddExtraGuest}
-                  className="btn-secondary w-full h-9 text-xs font-bold flex items-center justify-center gap-1.5"
                 >
                   <Icon filled={Add24Filled} size="xs" />
                   <span>{t('addPartyGuestBtn')}</span>
-                </button>
+                </PillButton>
               )}
             </div>
 
             {/* Service Add-Ons */}
             {services.length > 1 && (
-              <div className="space-y-1.5 pt-2 border-t border-[var(--border-subtle)]">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
-                  {t('addonsLabel')}
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {services
+              <CustomSelect
+                label={t('addonsLabel')}
+                value={selectedAddonIds[0] || ''}
+                onChange={(val) => setSelectedAddonIds(val ? [val] : [])}
+                options={[
+                  { value: '', label: 'None' },
+                  ...services
                     .filter((s) => s.id !== currentService?.id)
-                    .map((addon) => {
-                      const active = selectedAddonIds.includes(addon.id);
-                      return (
-                        <button
-                          key={addon.id}
-                          type="button"
-                          onClick={() =>
-                            setSelectedAddonIds((prev) =>
-                              active ? prev.filter((id) => id !== addon.id) : [...prev, addon.id]
-                            )
-                          }
-                          className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
-                            active
-                              ? 'bg-[#2BB5FF]/15 text-[#2BB5FF] border-[#2BB5FF]/40'
-                              : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
-                          }`}
-                        >
-                          + {addon.name} (${addon.price})
-                        </button>
-                      );
-                    })}
-                </div>
-              </div>
+                    .map((addon) => ({
+                      value: addon.id,
+                      label: `${addon.name} ($${addon.price})`,
+                    })),
+                ]}
+              />
             )}
 
             {/* Recurring Appointment */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[var(--border-subtle)]">
+            <div className="space-y-4">
               <CustomSelect
                 label={t('repeatLabel')}
                 value={repeatInterval}
@@ -639,19 +653,42 @@ export const BookingDrawer: React.FC = () => {
               )}
             </div>
 
+              </div>
+            )}
+
+            {wizardStep === 2 && (
+              <Card className="p-5 space-y-3 text-xs">
+                <div className="flex justify-between items-center">
+                  <span className="text-[var(--text-secondary)] font-semibold">Client</span>
+                  <span className="font-bold text-[var(--text-primary)]">{clientName || "Walk-in Guest"}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[var(--text-secondary)] font-semibold">Service</span>
+                  <span className="font-bold text-[var(--text-primary)]">{services.find((sv) => sv.id === selectedServiceId)?.name || "Service"}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[var(--text-secondary)] font-semibold">Time</span>
+                  <span className="font-bold font-mono text-[var(--text-primary)]">{selectedSlotTime}</span>
+                </div>
+              </Card>
+            )}
             </div>
 
-            {/* Side-to-Side Bottom Action Banner */}
-            <div className="w-full border-t border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 md:p-5 rounded-none flex-shrink-0 z-30">
-              <motion.button
-                whileTap={{ scale: 0.96 }}
-                type="submit"
-                className="btn-primary w-full"
-              >
-                <Icon filled={Sparkle24Filled} size="md" />
-                <span>{t('createAppointment')}</span>
-              </motion.button>
-            </div>
+            {/* Bottom Action Footer */}
+            <ActionFooter
+              bordered
+              secondaryLabel={wizardStep === 0 ? t('cancel') : 'Back'}
+              onSecondaryClick={() => (wizardStep === 0 ? closeBookingDrawer() : setWizardStep((s) => s - 1))}
+              primaryLabel={wizardStep < 2 ? 'Continue' : t('createAppointment')}
+              onPrimaryClick={() => {
+                if (wizardStep < 2) {
+                  setWizardStep((s) => s + 1);
+                } else {
+                  handleSubmit({ preventDefault: () => {} } as React.FormEvent);
+                }
+              }}
+              className="flex-shrink-0 z-30"
+            />
           </form>
         </motion.div>
       </div>

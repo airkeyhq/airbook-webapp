@@ -10,6 +10,8 @@ import { EmptyState } from '@/components/EmptyState';
 import { InlineIndicator } from '@/components/primitives/Indicator';
 import { getAvatarUrl } from '@/lib/avatars';
 import { Icon } from '@/components/primitives/Icon';
+import { ModuleHeader } from '@/components/primitives/ModuleHeader';
+import { PillButton } from '@/components/primitives/PillButton';
 import { Card } from '@/components/primitives/Card';
 import { Badge } from '@/components/primitives/Badge';
 import {
@@ -156,38 +158,37 @@ export const POSModule: React.FC = () => {
     setIsCheckoutOpen(true);
   };
 
-  return (
-    <div className="w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-extrabold text-[var(--text-primary)] tracking-tight">
-            {t('posTitle')}
-          </h2>
-          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-            {t('posQueueSub')}
-          </p>
-        </div>
+  const hasPosItems = todayApts.length > 0 || invoices.length > 0;
 
-        <div className="flex items-center gap-2">
-          <motion.button
-            whileTap={{ scale: 0.95 }}
-            onClick={() => { setTerminalAmountCents(Math.round(totalRevenue * 100) || 5000); setIsTerminalOpen(true); }}
-            className="btn-secondary h-10 px-4 rounded-2xl flex items-center justify-center gap-1.5 text-xs font-bold"
-          >
-            <Icon filled={Payment24Filled} size="sm" />
-            <span>{t('terminalReader')}</span>
-          </motion.button>
-          <motion.button
-            whileTap={{ scale: 0.95 }}
-            onClick={handleOpenWalkinCheckout}
-            className="btn-primary self-start sm:self-auto"
-          >
-            <Icon filled={Payment24Filled} size="sm" />
-            <span>{t('quickWalkinSale')}</span>
-          </motion.button>
-        </div>
-      </div>
+  return (
+    <div className="flex-1 flex flex-col overflow-hidden">
+      <ModuleHeader
+        items={[{ label: 'POS & Checkout' }]}
+        right={
+          <div className="flex items-center gap-2">
+            <PillButton
+              variant="ghost"
+              size="md"
+              onClick={() => { setTerminalAmountCents(Math.round(totalRevenue * 100) || 5000); setIsTerminalOpen(true); }}
+            >
+              <Icon filled={Payment24Filled} size="sm" />
+              <span>{t('terminalReader')}</span>
+            </PillButton>
+            {hasPosItems && (
+              <PillButton
+                variant="primary"
+                size="md"
+                onClick={handleOpenWalkinCheckout}
+              >
+                <Icon filled={Payment24Filled} size="sm" />
+                <span>{t('quickWalkinSale')}</span>
+              </PillButton>
+            )}
+          </div>
+        }
+      />
+      <div className="flex-1 overflow-y-auto p-4">
+        <div className="w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
 
       {!loadingInvoices && todayApts.length === 0 && invoices.length === 0 ? (
         <EmptyState
@@ -449,6 +450,8 @@ export const POSModule: React.FC = () => {
           fetchRecentInvoices();
         }}
       />
+        </div>
+      </div>
     </div>
   );
 };

@@ -9,6 +9,8 @@ import { CustomSelect } from '@/components/CustomSelect';
 import { FloatingInput } from '@/components/FloatingInput';
 import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/primitives/Icon';
+import { ModuleHeader } from '@/components/primitives/ModuleHeader';
+import { PillButton } from '@/components/primitives/PillButton';
 import { Card } from '@/components/primitives/Card';
 import { Badge } from '@/components/primitives/Badge';
 import { DataTable } from '@/components/DataTable';
@@ -690,29 +692,24 @@ export const StaffModule: React.FC<StaffModuleProps> = ({ onNavigateToCalendar }
   const EMOJI_OPTIONS = ['👨🏻‍🎨', '🧑🏼‍⚕️', '🧔🏻‍♂️', '👩🏼‍🦱', '💇🏻‍♀️', '💆🏻‍♂️', '👨🏽‍💼'];
 
   return (
-    <div className="w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-extrabold text-[var(--text-primary)] tracking-tight">
-            {t('staffTitle')}
-          </h2>
-          <p className="text-xs text-[var(--text-secondary)] mt-0.5 max-w-xl">
-            {t('staffDesc')}
-          </p>
-        </div>
-
-        {activeTab === 'roster' && (staffList.length > 0 || pendingInvitesList.length > 0) && (
-          <motion.button
-            whileTap={{ scale: 0.95 }}
-            onClick={() => setIsAddModalOpen(true)}
-            className="btn-primary self-start sm:self-auto"
-          >
-            <Icon filled={Add24Filled} size="sm" className="flex-shrink-0" />
-            <span>{t('addStaffMember')}</span>
-          </motion.button>
-        )}
-      </div>
+    <div className="flex-1 flex flex-col overflow-hidden">
+      <ModuleHeader
+        items={[{ label: 'Team & Shifts' }]}
+        right={
+          activeTab === 'roster' && (staffList.length > 0 || pendingInvitesList.length > 0) ? (
+            <PillButton
+              variant="primary"
+              size="md"
+              onClick={() => setIsAddModalOpen(true)}
+            >
+              <Icon filled={Add24Filled} size="sm" className="flex-shrink-0" />
+              <span>{t('addStaffMember')}</span>
+            </PillButton>
+          ) : null
+        }
+      />
+      <div className="flex-1 overflow-y-auto p-4">
+        <div className="w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
 
       {!loading && staffList.length === 0 && pendingInvitesList.length === 0 ? (
         <EmptyState
@@ -1343,6 +1340,8 @@ export const StaffModule: React.FC<StaffModuleProps> = ({ onNavigateToCalendar }
           </AnimatePresence>,
           document.body
         )}
+        </div>
+      </div>
     </div>
   );
 };

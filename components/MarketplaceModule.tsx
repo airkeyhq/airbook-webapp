@@ -12,23 +12,6 @@ export const MarketplaceModule: React.FC = () => {
 
   return (
     <div className="w-full max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-extrabold text-[var(--text-primary)] tracking-tight">
-              {t('marketplaceTitle')}
-            </h2>
-            <Badge variant="subtle" size="xs" className="font-mono uppercase">
-              {t('comingSoonV12')}
-            </Badge>
-          </div>
-          <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-xl">
-            {t('marketplaceDesc')}
-          </p>
-        </div>
-      </div>
-
       {/* Honest Roadmap Teaser Card */}
       <Card variant="surface" className="p-8 text-center space-y-4">
         <div className="w-14 h-14 rounded-2xl bg-black/5 dark:bg-white/5 text-[var(--text-secondary)] flex items-center justify-center mx-auto">

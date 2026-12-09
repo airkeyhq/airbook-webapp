@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown24Regular, Checkmark24Filled } from '@fluentui/react-icons';
 import { Icon } from '@/components/primitives/Icon';
@@ -34,6 +35,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [dropdownPosition, setDropdownPosition] = useState<'top' | 'bottom'>('bottom');
   const containerRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const selectedOption = options.find((opt) => opt.value === value);
 
@@ -85,7 +87,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   // Close dropdown on click outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node) && (!menuRef.current || !menuRef.current.contains(event.target as Node))) {
         setIsOpen(false);
       }
     };
@@ -156,25 +158,39 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         </motion.span>
       </button>
 
-      {/* Custom Dropdown Menu Popover */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: dropdownPosition === 'top' ? 6 : -6, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: dropdownPosition === 'top' ? 6 : -6, scale: 0.98 }}
-            transition={{ duration: 0.1, ease: 'easeOut' }}
-            className={`absolute left-0 right-0 ${
-              dropdownPosition === 'top' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
-            } z-[100] p-1.5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] shadow-2xl backdrop-blur-md max-h-60 overflow-y-auto space-y-0.5`}
-          >
+      {/* Custom Dropdown Menu Popover (Portaled to escape overflow clipping) */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {isOpen && containerRef.current && (() => {
+              const rect = containerRef.current!.getBoundingClientRect();
+              const isTop = dropdownPosition === 'top';
+              return (
+                <motion.div
+                  ref={menuRef}
+                  initial={{ opacity: 0, y: isTop ? 6 : -6, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: isTop ? 6 : -6, scale: 0.98 }}
+                  transition={{ duration: 0.1, ease: 'easeOut' }}
+                  style={{
+                    position: 'fixed',
+                    left: rect.left,
+                    width: rect.width,
+                    ...(isTop
+                      ? { bottom: window.innerHeight - rect.top + 6 }
+                      : { top: rect.bottom + 6 }),
+                  }}
+                  className="z-[9999] p-1.5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] shadow-2xl backdrop-blur-md max-h-60 overflow-y-auto space-y-0.5"
+                >
             {options.map((opt) => {
               const isSelected = opt.value === value;
               return (
                 <button
                   key={opt.value}
                   type="button"
-                  onClick={() => {
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
                     onChange(opt.value);
                     setIsOpen(false);
                   }}
@@ -201,9 +217,12 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                 </button>
               );
             })}
-          </motion.div>
+                </motion.div>
+              );
+            })()}
+          </AnimatePresence>,
+          document.body
         )}
-      </AnimatePresence>
     </div>
   );
 };

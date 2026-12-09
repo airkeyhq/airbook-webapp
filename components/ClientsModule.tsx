@@ -7,8 +7,11 @@ import { useTranslation } from '@/lib/i18n/useTranslation';
 import { useAirBookStore } from '@/lib/store';
 import { useToast } from '@/components/Toast';
 import { EmptyState } from '@/components/EmptyState';
+import { DataTable } from '@/components/DataTable';
 import { FloatingInput, FloatingTextarea } from '@/components/FloatingInput';
 import { Icon } from '@/components/primitives/Icon';
+import { ModuleHeader } from '@/components/primitives/ModuleHeader';
+import { PillButton } from '@/components/primitives/PillButton';
 import { SearchInput } from '@/components/primitives/SearchInput';
 import { Card } from '@/components/primitives/Card';
 import { Badge } from '@/components/primitives/Badge';
@@ -258,29 +261,24 @@ export const ClientsModule: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-extrabold text-[var(--text-primary)] tracking-tight">
-            {t('clientsTitle')}
-          </h2>
-          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-            {t('clientsDesc')}
-          </p>
-        </div>
-
-        {clients.length > 0 && (
-          <motion.button
-            whileTap={{ scale: 0.95 }}
-            onClick={() => setIsAddModalOpen(true)}
-            className="btn-primary self-start sm:self-auto"
-          >
-            <Icon filled={Add24Filled} size="sm" />
-            <span>{t('addClient')}</span>
-          </motion.button>
-        )}
-      </div>
+    <div className="flex-1 flex flex-col overflow-hidden">
+      <ModuleHeader
+        items={[{ label: 'Client CRM' }]}
+        right={
+          clients.length > 0 ? (
+            <PillButton
+              variant="primary"
+              size="md"
+              onClick={() => setIsAddModalOpen(true)}
+            >
+              <Icon filled={Add24Filled} size="sm" />
+              <span>{t('addClient')}</span>
+            </PillButton>
+          ) : null
+        }
+      />
+      <div className="flex-1 overflow-y-auto p-4">
+        <div className="w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
 
       {/* Quick Metrics Header Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
@@ -373,136 +371,128 @@ export const ClientsModule: React.FC = () => {
         )}
 
         {!loading && clients.length > 0 && (
-          <>
-            {/* Search & Tag Filter Bar */}
-            <div className="space-y-3">
-              <SearchInput
-                value={searchQuery}
-                onChange={setSearchQuery}
-                placeholder={t('searchClientsPlaceholder')}
-                shortcut=""
-              />
-
-              {/* Tag Filter Chips */}
-              {allUniqueTags.length > 1 && (
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                  <span className="text-[11px] font-bold text-[var(--text-secondary)] mr-1 flex-shrink-0">
-                    {t('filterByTag')}
-                  </span>
-                  {allUniqueTags.map((tag) => {
-                    const isSelected = selectedTag === tag;
-                    return (
-                      <button
-                        key={tag}
-                        type="button"
-                        onClick={() => setSelectedTag(tag)}
-                        className={`h-7 px-3 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-                          isSelected
-                            ? 'bg-black text-white dark:bg-white dark:text-black shadow-xs'
-                            : 'bg-black/5 dark:bg-white/5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {tag}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {filteredClients.length === 0 ? (
-              <EmptyState
-                icon={Search24Regular}
-                title={t('noClients')}
-                description={t('noClientsSub')}
-              />
-            ) : (
-              <Card className="divide-y divide-[var(--border-subtle)] overflow-hidden p-0">
-              {filteredClients.map((cli) => {
-                const avatarSrc = cli.avatarUrl || getAvatarUrl(cli.name);
-                const specsCount = (cli.customSpecs || []).length;
-                return (
-                  <div
-                    key={cli.id}
-                    onClick={() => setSelectedClient(cli)}
-                    className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer group"
-                  >
-                    <div className="flex items-start gap-3.5 min-w-0">
+          <DataTable
+            data={clients}
+            getRowKey={(cli) => cli.id}
+            views={["table", "cards"]}
+            defaultView="table"
+            searchable
+            searchPlaceholder={t("searchClientsPlaceholder")}
+            columnVisibility
+            filters={
+              allUniqueTags.length > 1
+                ? [
+                    {
+                      id: "tag",
+                      label: t("filterByTag") || "Tag",
+                      type: "select",
+                      options: allUniqueTags.filter((tag) => tag !== "All"),
+                    },
+                  ]
+                : undefined
+            }
+            filterRow={(cli, activeFilters) =>
+              activeFilters.every((f) => {
+                if (f.id === "tag") return (cli.tags || []).includes(f.value || "");
+                return true;
+              })
+            }
+            onRowClick={(cli) => setSelectedClient(cli)}
+            columns={[
+              {
+                key: "name",
+                header: "Client",
+                sortable: true,
+                sortValue: (cli) => cli.name,
+                render: (cli) => {
+                  const avatarSrc = cli.avatarUrl || getAvatarUrl(cli.name);
+                  return (
+                    <div className="flex items-center gap-3">
                       <img
                         src={avatarSrc}
                         alt={cli.name}
-                        className="w-11 h-11 rounded-2xl object-cover border border-[var(--border-subtle)] shadow-sm group-hover:scale-105 transition-transform duration-100 ease-out flex-shrink-0"
+                        className="w-9 h-9 rounded-full object-cover flex-shrink-0 border border-[var(--border-subtle)]"
                       />
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm font-bold text-[var(--text-primary)] group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors truncate">
-                            {cli.name}
-                          </h3>
-
-                          {(cli.tags || []).slice(0, 2).map((tVal) => (
-                            <Badge key={tVal} variant="default" size="xs">
-                              {tVal}
-                            </Badge>
-                          ))}
-
-                          {specsCount > 0 && (
-                            <Badge variant="dashed-purple" size="xs" className="gap-1">
-                              <Icon regular={Note24Regular} size="xs" />
-                              <span>{specsCount} {t('specs')}</span>
-                            </Badge>
-                          )}
-
-                          {cli.isKycVerified && (
-                            <Badge variant="success" size="xs" dot className="gap-1">
-                              <Icon regular={ShieldCheckmark24Regular} size="xs" />
-                              <span>{t('idVerified')}</span>
-                            </Badge>
-                          )}
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[var(--text-primary)] truncate">
+                          {cli.name}
                         </div>
-
-                        <p className="text-xs text-[var(--text-secondary)] flex flex-wrap items-center gap-x-3 gap-y-1">
-                          {cli.email && (
-                            <span className="flex items-center gap-1 truncate">
-                              <Icon regular={Mail24Regular} size="xs" className="opacity-70" />
-                              {cli.email}
-                            </span>
-                          )}
-                          {cli.phone && (
-                            <span className="flex items-center gap-1 truncate">
-                              <Icon regular={Phone24Regular} size="xs" className="opacity-70" />
-                              {cli.phone}
-                            </span>
-                          )}
-                        </p>
-
-                        {/* Quick Preferences Preview */}
                         {cli.preferences && (
-                          <p className="text-[11px] text-[var(--text-secondary)] italic truncate max-w-md">
+                          <div className="text-[11px] text-[var(--text-secondary)] italic truncate max-w-[200px]">
                             &quot;{cli.preferences}&quot;
-                          </p>
+                          </div>
                         )}
                       </div>
                     </div>
-
-                    <div className="flex items-center justify-between sm:justify-end gap-4 flex-shrink-0">
-                      <div className="text-right">
-                        <p className="text-xs font-black text-emerald-600 dark:text-emerald-400">
-                          ${((cli.totalSpentCents || 0) / 100).toFixed(0)}
-                        </p>
-                        <p className="text-[10px] font-semibold text-[var(--text-secondary)]">
-                          {cli.totalVisits} {t('visits')}
-                        </p>
+                  );
+                },
+              },
+              {
+                key: "contact",
+                header: "Contact",
+                render: (cli) => (
+                  <div className="space-y-0.5 text-xs text-[var(--text-secondary)]">
+                    {cli.email && (
+                      <div className="flex items-center gap-1 truncate max-w-[200px]">
+                        <Icon regular={Mail24Regular} size="xs" className="opacity-70 flex-shrink-0" />
+                        <span className="truncate">{cli.email}</span>
                       </div>
-
-                      <Icon regular={ChevronRight24Regular} size="sm" tone="secondary" className="group-hover:text-blue-500 group-hover:translate-x-0.5 transition-all" />
-                    </div>
+                    )}
+                    {cli.phone && (
+                      <div className="flex items-center gap-1 truncate">
+                        <Icon regular={Phone24Regular} size="xs" className="opacity-70 flex-shrink-0" />
+                        <span>{cli.phone}</span>
+                      </div>
+                    )}
                   </div>
-                );
-              })}
-            </Card>
-          )}
-        </>
-      )}
+                ),
+              },
+              {
+                key: "tags",
+                header: "Tags",
+                render: (cli) => (
+                  <div className="flex flex-wrap gap-1">
+                    {(cli.tags || []).slice(0, 3).map((tag) => (
+                      <Badge key={tag} variant="subtle" size="xs">
+                        {tag}
+                      </Badge>
+                    ))}
+                  </div>
+                ),
+              },
+              {
+                key: "visits",
+                header: t("visits") || "Visits",
+                sortable: true,
+                sortValue: (cli) => cli.totalVisits || 0,
+                render: (cli) => (
+                  <span className="text-xs font-mono font-bold text-[var(--text-primary)]">
+                    {cli.totalVisits || 0}
+                  </span>
+                ),
+              },
+              {
+                key: "spent",
+                header: "Total Spent",
+                sortable: true,
+                sortValue: (cli) => cli.totalSpentCents || 0,
+                render: (cli) => (
+                  <span className="text-xs font-bold text-[var(--text-primary)]">
+                    ${((cli.totalSpentCents || 0) / 100).toFixed(0)}
+                  </span>
+                ),
+              },
+              {
+                key: "actions",
+                header: "",
+                align: "right",
+                render: () => (
+                  <Icon regular={ChevronRight24Regular} size="sm" tone="muted" />
+                ),
+              },
+            ]}
+          />
+        )}
       </div>
 
       {/* Client Profile & Technical Specs Drawer */}
@@ -642,6 +632,8 @@ export const ClientsModule: React.FC = () => {
           </AnimatePresence>,
           document.body
         )}
+        </div>
+      </div>
     </div>
   );
 };

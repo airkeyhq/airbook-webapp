@@ -10,6 +10,9 @@ import { Slider } from '@/components/primitives/Slider';
 import { Switch } from '@/components/primitives/Switch';
 import { Checkbox } from '@/components/Checkbox';
 import { Icon } from '@/components/primitives/Icon';
+import { PillButton } from '@/components/primitives/PillButton';
+import { RadioGroup } from '@/components/primitives/RadioGroup';
+import { Card } from '@/components/primitives/Card';
 import {
   Location24Filled,
   Location24Regular,
@@ -210,9 +213,9 @@ export function GeofenceSettingsCard({
   );
 
   return (
-    <form onSubmit={handleSave} className="space-y-6">
+    <form id="geofence-settings-form" onSubmit={handleSave} className="space-y-6">
       {/* 1. Header Banner & Master Activation Switch */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <Card variant="envelope" innerClassName="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
           <div
             className={`w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 ${
@@ -253,26 +256,31 @@ export function GeofenceSettingsCard({
             onChange={(checked) => setConfig((prev) => ({ ...prev, enabled: checked }))}
           />
         </div>
-      </div>
+      </Card>
 
       {/* 2. Interactive Map & Coordinates Selection */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] shadow-xs space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Icon regular={Location24Regular} size="sm" tone="secondary" />
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-              {t('geofenceMapSectionTitle')}
-            </h4>
-          </div>
+      <Card
+        variant="envelope"
+        innerClassName="space-y-4"
+        trayHeader={
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Icon regular={Location24Regular} size="sm" tone="secondary" />
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                {t('geofenceMapSectionTitle')}
+              </h4>
+            </div>
 
-          <button
-            type="button"
-            onClick={() => setShowManualCoords(!showManualCoords)}
-            className="text-[11px] font-bold text-[var(--color-accent-primary)] hover:underline"
-          >
-            {showManualCoords ? t('geofenceHideCoords') : t('geofenceEditCoordsManually')}
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => setShowManualCoords(!showManualCoords)}
+              className="text-[11px] font-bold text-[var(--color-accent-primary)] hover:underline"
+            >
+              {showManualCoords ? t('geofenceHideCoords') : t('geofenceEditCoordsManually')}
+            </button>
+          </div>
+        }
+      >
 
         {/* Manual Coordinates Toggle */}
         {showManualCoords && (
@@ -318,21 +326,26 @@ export function GeofenceSettingsCard({
             }))
           }
         />
-      </div>
+      </Card>
 
       {/* 3. Perimeter Radius Slider & Presets */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] shadow-xs space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Icon regular={Shield24Regular} size="md" className="text-[var(--text-secondary)]" />
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-              {t('geofenceRadiusTitle')}
-            </h4>
+      <Card
+        variant="envelope"
+        innerClassName="space-y-4"
+        trayHeader={
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Icon regular={Shield24Regular} size="md" className="text-[var(--text-secondary)]" />
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                {t('geofenceRadiusTitle')}
+              </h4>
+            </div>
+            <span className="px-3 py-1 rounded-full bg-[#2BB5FF]/10 text-[#2BB5FF] font-extrabold text-xs">
+              {config.radiusMeters}m ({Math.round(config.radiusMeters * 3.28084)} ft)
+            </span>
           </div>
-          <span className="px-3 py-1 rounded-full bg-[#2BB5FF]/10 text-[#2BB5FF] font-extrabold text-xs">
-            {config.radiusMeters}m ({Math.round(config.radiusMeters * 3.28084)} ft)
-          </span>
-        </div>
+        }
+      >
 
         <p className="text-xs text-[var(--text-secondary)]">
           {t('geofenceRadiusDesc')}
@@ -359,97 +372,69 @@ export function GeofenceSettingsCard({
             {t('geofencePresets')}:
           </span>
           {RADIUS_PRESETS.map((preset) => (
-            <button
+            <PillButton
               key={preset}
-              type="button"
+              variant={config.radiusMeters === preset ? 'primary' : 'soft'}
+              size="sm"
               onClick={() => setConfig((prev) => ({ ...prev, radiusMeters: preset }))}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                config.radiusMeters === preset
-                  ? 'bg-[#2BB5FF] text-white shadow-xs'
-                  : 'bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
             >
               {preset}m
-            </button>
+            </PillButton>
           ))}
         </div>
-      </div>
+      </Card>
 
       {/* 4. Granular Device Scope & Enforcement Roles */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="space-y-6">
         {/* Device Scope */}
-        <div className="p-5 sm:p-6 rounded-3xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] shadow-xs space-y-4">
-          <div className="flex items-center gap-2">
-            <Icon regular={Phone24Regular} size="md" className="text-[var(--text-secondary)]" />
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-              {t('geofenceDeviceScopeTitle')}
-            </h4>
-          </div>
+        <Card
+          variant="envelope"
+          innerClassName="space-y-4"
+          trayHeader={
+            <div className="flex items-center gap-2">
+              <Icon regular={Phone24Regular} size="md" className="text-[var(--text-secondary)]" />
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                {t('geofenceDeviceScopeTitle')}
+              </h4>
+            </div>
+          }
+        >
           <p className="text-xs text-[var(--text-secondary)]">
             {t('geofenceDeviceScopeDesc')}
           </p>
 
-          <div className="space-y-2 pt-1">
-            <label
-              className={`p-3.5 rounded-2xl border transition-all flex items-start gap-3 cursor-pointer ${
-                config.deviceScope === 'mobile_only'
-                  ? 'border-[#2BB5FF] bg-[#2BB5FF]/5'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-secondary)]'
-              }`}
-            >
-              <input
-                type="radio"
-                name="deviceScope"
-                value="mobile_only"
-                checked={config.deviceScope === 'mobile_only'}
-                onChange={() => setConfig((prev) => ({ ...prev, deviceScope: 'mobile_only' }))}
-                className="mt-1"
-              />
-              <div>
-                <span className="text-xs font-bold text-[var(--text-primary)] block">
-                  {t('geofenceMobileOnlyTitle')}
-                </span>
-                <span className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                  {t('geofenceMobileOnlySub')}
-                </span>
-              </div>
-            </label>
-
-            <label
-              className={`p-3.5 rounded-2xl border transition-all flex items-start gap-3 cursor-pointer ${
-                config.deviceScope === 'all'
-                  ? 'border-[#2BB5FF] bg-[#2BB5FF]/5'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-secondary)]'
-              }`}
-            >
-              <input
-                type="radio"
-                name="deviceScope"
-                value="all"
-                checked={config.deviceScope === 'all'}
-                onChange={() => setConfig((prev) => ({ ...prev, deviceScope: 'all' }))}
-                className="mt-1"
-              />
-              <div>
-                <span className="text-xs font-bold text-[var(--text-primary)] block">
-                  {t('geofenceAllDevicesTitle')}
-                </span>
-                <span className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                  {t('geofenceAllDevicesSub')}
-                </span>
-              </div>
-            </label>
-          </div>
-        </div>
+          <RadioGroup
+            variant="cards"
+            value={config.deviceScope}
+            onChange={(val) => setConfig((prev) => ({ ...prev, deviceScope: val as 'mobile_only' | 'all' }))}
+            options={[
+              {
+                value: 'mobile_only',
+                label: t('geofenceMobileOnlyTitle'),
+                description: t('geofenceMobileOnlySub'),
+              },
+              {
+                value: 'all',
+                label: t('geofenceAllDevicesTitle'),
+                description: t('geofenceAllDevicesSub'),
+              },
+            ]}
+          />
+        </Card>
 
         {/* Roles & Admin Exemption */}
-        <div className="p-5 sm:p-6 rounded-3xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] shadow-xs space-y-4">
-          <div className="flex items-center gap-2">
-            <Icon regular={People24Regular} size="md" className="text-[var(--text-secondary)]" />
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-              {t('geofenceRolesTitle')}
-            </h4>
-          </div>
+        <Card
+          variant="envelope"
+          innerClassName="space-y-4"
+          trayHeader={
+            <div className="flex items-center gap-2">
+              <Icon regular={People24Regular} size="md" className="text-[var(--text-secondary)]" />
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                {t('geofenceRolesTitle')}
+              </h4>
+            </div>
+          }
+        >
           <p className="text-xs text-[var(--text-secondary)]">
             {t('geofenceRolesDesc')}
           </p>
@@ -490,19 +475,24 @@ export function GeofenceSettingsCard({
               />
             </div>
           </div>
-        </div>
+        </Card>
       </div>
 
       {/* 5. Wi-Fi Whitelist & Strictness Configuration */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="space-y-6">
         {/* Salon Wi-Fi & Trusted IP Whitelist */}
-        <div className="p-5 sm:p-6 rounded-3xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] shadow-xs space-y-4">
-          <div className="flex items-center gap-2">
-            <Icon regular={Globe24Regular} size="md" className="text-[var(--text-secondary)]" />
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-              {t('geofenceWifiTitle')}
-            </h4>
-          </div>
+        <Card
+          variant="envelope"
+          innerClassName="space-y-4"
+          trayHeader={
+            <div className="flex items-center gap-2">
+              <Icon regular={Globe24Regular} size="md" className="text-[var(--text-secondary)]" />
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                {t('geofenceWifiTitle')}
+              </h4>
+            </div>
+          }
+        >
           <p className="text-xs text-[var(--text-secondary)]">
             {t('geofenceWifiDesc')}
           </p>
@@ -513,16 +503,21 @@ export function GeofenceSettingsCard({
             value={trustedIpsInput}
             onChange={(e) => setTrustedIpsInput(e.target.value)}
           />
-        </div>
+        </Card>
 
         {/* Strictness & Shift Validity */}
-        <div className="p-5 sm:p-6 rounded-3xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] shadow-xs space-y-4">
-          <div className="flex items-center gap-2">
-            <Icon regular={Clock24Regular} size="md" className="text-[var(--text-secondary)]" />
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-              {t('geofenceShiftSessionTitle')}
-            </h4>
-          </div>
+        <Card
+          variant="envelope"
+          innerClassName="space-y-4"
+          trayHeader={
+            <div className="flex items-center gap-2">
+              <Icon regular={Clock24Regular} size="md" className="text-[var(--text-secondary)]" />
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                {t('geofenceShiftSessionTitle')}
+              </h4>
+            </div>
+          }
+        >
           <p className="text-xs text-[var(--text-secondary)]">
             {t('geofenceShiftSessionDesc')}
           </p>
@@ -557,30 +552,35 @@ export function GeofenceSettingsCard({
               ]}
             />
           </div>
-        </div>
+        </Card>
       </div>
 
       {/* 6. Supervisor Emergency PIN & Live Distance Test Utility */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="space-y-6">
         {/* Supervisor PIN */}
-        <div className="p-5 sm:p-6 rounded-3xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] shadow-xs space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Icon regular={Key24Regular} size="sm" tone="secondary" />
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-                {t('geofenceSupervisorPinTitle')}
-              </h4>
+        <Card
+          variant="envelope"
+          innerClassName="space-y-4"
+          trayHeader={
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Icon regular={Key24Regular} size="sm" tone="secondary" />
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                  {t('geofenceSupervisorPinTitle')}
+                </h4>
+              </div>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  hasSupervisorPin
+                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                    : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                }`}
+              >
+                {hasSupervisorPin ? t('geofencePinConfigured') : t('geofencePinNotConfigured')}
+              </span>
             </div>
-            <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                hasSupervisorPin
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                  : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-              }`}
-            >
-              {hasSupervisorPin ? t('geofencePinConfigured') : t('geofencePinNotConfigured')}
-            </span>
-          </div>
+          }
+        >
 
           <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
             {t('geofenceSupervisorPinDesc')}
@@ -594,27 +594,31 @@ export function GeofenceSettingsCard({
             value={supervisorPinInput}
             onChange={(e) => setSupervisorPinInput(e.target.value)}
           />
-        </div>
+        </Card>
 
         {/* Live Distance Tool */}
-        <div className="p-5 sm:p-6 rounded-3xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] shadow-xs space-y-4">
-          <div className="flex items-center gap-2">
-            <Icon regular={Navigation24Regular} size="sm" className="text-[#2BB5FF]" />
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-              {t('geofenceLiveTestTitle')}
-            </h4>
-          </div>
+        <Card
+          variant="envelope"
+          innerClassName="space-y-4"
+          trayHeader={
+            <div className="flex items-center gap-2">
+              <Icon regular={Navigation24Regular} size="sm" className="text-[#2BB5FF]" />
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                {t('geofenceLiveTestTitle')}
+              </h4>
+            </div>
+          }
+        >
 
           <p className="text-xs text-[var(--text-secondary)]">
             {t('geofenceLiveTestDesc')}
           </p>
 
           <div className="flex items-center gap-3">
-            <button
-              type="button"
+            <PillButton
+              size="lg"
               onClick={handleTestDistance}
               disabled={testingGps}
-              className="btn-secondary h-11 px-4 rounded-2xl text-xs font-bold flex items-center gap-2"
             >
               {testingGps ? (
                 <span className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
@@ -622,7 +626,7 @@ export function GeofenceSettingsCard({
                 <Icon filled={Navigation24Filled} size="sm" className="text-[#2BB5FF]" />
               )}
               <span>{t('geofenceTestCurrentDistance')}</span>
-            </button>
+            </PillButton>
           </div>
 
           {testResult && (
@@ -651,25 +655,9 @@ export function GeofenceSettingsCard({
               </p>
             </div>
           )}
-        </div>
+        </Card>
       </div>
 
-      {/* 7. Save Changes Primary Action Button */}
-      <div className="pt-2">
-        <motion.button
-          whileTap={{ scale: 0.97 }}
-          type="submit"
-          disabled={saving}
-          className="btn-primary h-12 px-6 rounded-2xl text-xs font-extrabold flex items-center gap-2 shadow-md"
-        >
-          {saving ? (
-            <span className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full" />
-          ) : (
-            <Icon filled={Save24Filled} size="sm" />
-          )}
-          <span>{t('save')}</span>
-        </motion.button>
-      </div>
     </form>
   );
 }

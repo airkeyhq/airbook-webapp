@@ -11,6 +11,8 @@ import { DatePicker } from './primitives/DatePicker';
 import { EmptyState } from './EmptyState';
 import { useAirBookStore } from '@/lib/store';
 import { Icon } from '@/components/primitives/Icon';
+import { ModuleHeader } from '@/components/primitives/ModuleHeader';
+import { PillButton, PillGroup } from '@/components/primitives/PillButton';
 import { Card } from '@/components/primitives/Card';
 import { ToggleGroup } from '@/components/primitives/ToggleGroup';
 import { InlineIndicator } from '@/components/primitives/Indicator';
@@ -406,90 +408,80 @@ export const PackagesModule: React.FC = () => {
   const estimatedMRR = membershipsList.reduce((acc, m) => acc + (m.isActive ? m.monthlyPriceCents : 0), 0) / 100;
   const hasAnyItems = giftCards.length > 0 || packagesList.length > 0 || membershipsList.length > 0;
 
+  const headerAction = (() => {
+    if (activeTab === 'gift_cards' && giftCards.length > 0) {
+      return (
+        <PillButton
+          variant="primary"
+          size="md"
+          onClick={() => {
+            setGcAmount(100);
+            setGcCustomAmount('');
+            setGcRecipientName('');
+            setGcRecipientEmail('');
+            setGcSenderName('');
+            setGcNotes('');
+            setGcExpiresAt('');
+            setIsGiftCardDrawerOpen(true);
+          }}
+        >
+          <Icon filled={Add24Filled} size="sm" />
+          <span>{t('issueGiftCard')}</span>
+        </PillButton>
+      );
+    }
+    if (activeTab === 'packages' && packagesList.length > 0) {
+      return (
+        <PillButton
+          variant="primary"
+          size="md"
+          onClick={() => {
+            setEditingPackage(null);
+            setPkgName('');
+            setPkgServiceName(servicesList[0]?.name || 'Haircut & Styling');
+            setPkgTotalSessions(5);
+            setPkgPrice('225');
+            setPkgDiscountPercent(15);
+            setPkgValidityDays(365);
+            setIsPackageDrawerOpen(true);
+          }}
+        >
+          <Icon filled={Add24Filled} size="sm" />
+          <span>{t('createPackage')}</span>
+        </PillButton>
+      );
+    }
+    if (activeTab === 'memberships' && membershipsList.length > 0) {
+      return (
+        <PillButton
+          variant="primary"
+          size="md"
+          onClick={() => {
+            setEditingMembership(null);
+            setMemName('');
+            setMemPrice('120');
+            setMemIncludedServices(2);
+            setMemDiscountRetail(15);
+            setMemPerks('Priority Weekend Access · 15% Off Retail Products');
+            setIsMembershipDrawerOpen(true);
+          }}
+        >
+          <Icon filled={Add24Filled} size="sm" />
+          <span>{t('createMembership')}</span>
+        </PillButton>
+      );
+    }
+    return null;
+  })();
+
   return (
-    <div className="w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-extrabold text-[var(--text-primary)] tracking-tight">
-              {t('packagesTitle')}
-            </h2>
-            <span className="px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[10px] font-extrabold uppercase">
-              {t('badgeMonetization')}
-            </span>
-          </div>
-          <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-2xl">
-            {t('packagesDesc')}
-          </p>
-        </div>
-
-        {/* Primary Action Button */}
-        <div>
-          {hasAnyItems && (
-            <div className="flex items-center gap-2">
-              {activeTab === 'gift_cards' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setGcAmount(100);
-                    setGcCustomAmount('');
-                    setGcRecipientName('');
-                    setGcRecipientEmail('');
-                    setGcSenderName('');
-                    setGcNotes('');
-                    setGcExpiresAt('');
-                    setIsGiftCardDrawerOpen(true);
-                  }}
-                  className="btn-primary self-start sm:self-auto"
-                >
-                  <Icon filled={Add24Filled} size="sm" />
-                  <span>{t('issueGiftCard')}</span>
-                </button>
-              )}
-
-              {activeTab === 'packages' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingPackage(null);
-                    setPkgName('');
-                    setPkgServiceName(servicesList[0]?.name || 'Haircut & Styling');
-                    setPkgTotalSessions(5);
-                    setPkgPrice('225');
-                    setPkgDiscountPercent(15);
-                    setPkgValidityDays(365);
-                    setIsPackageDrawerOpen(true);
-                  }}
-                  className="btn-primary self-start sm:self-auto"
-                >
-                  <Icon filled={Add24Filled} size="sm" />
-                  <span>{t('createPackage')}</span>
-                </button>
-              )}
-
-              {activeTab === 'memberships' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingMembership(null);
-                    setMemName('');
-                    setMemPrice('120');
-                    setMemIncludedServices(2);
-                    setMemDiscountRetail(15);
-                    setMemPerks('Priority Weekend Access · 15% Off Retail Products');
-                    setIsMembershipDrawerOpen(true);
-                  }}
-                  className="btn-primary self-start sm:self-auto"
-                >
-                  <Icon filled={Add24Filled} size="sm" />
-                  <span>{t('createMembership')}</span>
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
+    <div className="flex-1 flex flex-col overflow-hidden">
+      <ModuleHeader
+        items={[{ label: 'Packages & Gifts' }]}
+        right={headerAction}
+      />
+      <div className="flex-1 overflow-y-auto p-4">
+        <div className="w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
 
       {!loading && !hasAnyItems ? (
         <EmptyState
@@ -944,25 +936,35 @@ export const PackagesModule: React.FC = () => {
                       <label className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2 block">
                         {t('initialBalance')}
                       </label>
-                      <div className="grid grid-cols-4 gap-2 mb-3">
-                        {[25, 50, 100, 200].map((amt) => (
-                          <button
-                            key={amt}
-                            type="button"
-                            onClick={() => {
-                              setGcAmount(amt);
-                              setGcCustomAmount('');
-                            }}
-                            className={`py-3 rounded-2xl font-black text-sm transition-all cursor-pointer ${
-                              gcAmount === amt && !gcCustomAmount
-                                ? 'bg-primary text-white shadow-md'
-                                : 'bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-black/20 dark:hover:border-white/20'
-                            }`}
-                          >
-                            ${amt}
-                          </button>
-                        ))}
-                      </div>
+                      <PillGroup className="w-full mb-3">
+                        {[25, 50, 100, 200].map((amt) => {
+                          const isSelected = gcAmount === amt && !gcCustomAmount;
+                          return (
+                            <PillButton
+                              key={amt}
+                              variant="ghost"
+                              size="lg"
+                              active={isSelected}
+                              onClick={() => {
+                                setGcAmount(amt);
+                                setGcCustomAmount('');
+                              }}
+                              className={`relative flex-1 font-black !bg-transparent ${
+                                isSelected ? '!text-[var(--text-primary)]' : ''
+                              }`}
+                            >
+                              {isSelected && (
+                                <motion.span
+                                  layoutId="giftCardAmountPill"
+                                  transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                                  className="absolute inset-0 rounded-full bg-white dark:bg-slate-800 shadow-sm"
+                                />
+                              )}
+                              <span className="relative z-10">${amt}</span>
+                            </PillButton>
+                          );
+                        })}
+                      </PillGroup>
                       <FloatingInput
                         label={t('initialBalance')}
                         type="number"
@@ -1380,6 +1382,8 @@ export const PackagesModule: React.FC = () => {
         </AnimatePresence>,
         document.body
       )}
+        </div>
+      </div>
     </div>
   );
 };

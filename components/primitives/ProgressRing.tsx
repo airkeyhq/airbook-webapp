@@ -65,7 +65,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
           />
         </svg>
         {showValue && (
-          <span className="absolute text-xs font-mono font-black text-[var(--text-primary)]">
+          <span className="absolute text-xs font-mono font-bold text-[var(--text-secondary)]">
             <RollingNumber value={`${Math.round(clamped)}%`} durationMs={500} delayMs={0} />
           </span>
         )}

@@ -141,6 +141,8 @@ export interface AirBookState {
 
   // Data Collections
   services: Service[];
+  clientTagPresets: string[];
+  setClientTagPresets: (tags: string[]) => void;
   staffMembers: Staff[];
   appointments: Appointment[];
   stations: StationItem[];
@@ -473,6 +475,8 @@ export const DEMO_APPOINTMENTS: Appointment[] = getFreshDemoAppointments();
 
 export const useAirBookStore = create<AirBookState>((set) => ({
   theme: 'light',
+  clientTagPresets: ['VIP', 'Prefers Quiet', 'Early Bird', 'Loyal Member', 'Allergy Alert', 'Cashless Only', 'Executive', 'High Sensitivity'],
+  setClientTagPresets: (tags) => set({ clientTagPresets: tags }),
   toggleTheme: () => set((state) => ({ theme: state.theme === 'light' ? 'dark' : 'light' })),
   workspaceId: '',
   setWorkspaceId: (id) => set({ workspaceId: id }),
@@ -512,6 +516,8 @@ export const useAirBookStore = create<AirBookState>((set) => ({
       workspaceSlug: "aurelia-studio",
       selectedDateStr: getTodayDateStr(0),
       services: DEMO_SERVICES,
+      clientTagPresets: ['VIP', 'Prefers Quiet', 'Early Bird', 'Loyal Member', 'Allergy Alert', 'Cashless Only', 'Executive', 'High Sensitivity'],
+      setClientTagPresets: (tags) => set({ clientTagPresets: tags }),
       staffMembers: DEMO_STAFF,
       appointments: getFreshDemoAppointments(),
     }),

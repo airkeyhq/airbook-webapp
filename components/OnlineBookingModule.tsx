@@ -405,6 +405,15 @@ export const OnlineBookingModule: React.FC = () => {
             },
           ]}
         />
+        <PillButton
+          variant="primary"
+          size="md"
+          disabled={saving}
+          onClick={handleSaveSettings}
+        >
+          <Icon filled={Save24Filled} size="sm" />
+          <span>{saving ? t('saving') : t('save')}</span>
+        </PillButton>
       </div>
 
       {/* Sub-Tab Segmented Control */}
@@ -894,17 +903,6 @@ export const OnlineBookingModule: React.FC = () => {
               </StudioSection>
             </div>
           )}
-
-          {/* Sticky Save Button */}
-          <motion.button
-            whileTap={{ scale: 0.98 }}
-            disabled={saving}
-            onClick={handleSaveSettings}
-            className="w-full btn-primary h-12 text-sm shadow-xl flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
-          >
-            <Icon filled={Save24Filled} size="sm" className="text-white" />
-            <span>{saving ? t('saving') : t('save')}</span>
-          </motion.button>
         </div>
 
         {/* Right Column: Interactive Mobile Live Preview */}

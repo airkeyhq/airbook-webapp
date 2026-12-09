@@ -90,14 +90,17 @@ export function GeofenceMapPicker({
       const customPinIcon = L.divIcon({
         className: 'airbook-geofence-pin',
         html: `
-          <div style="position: relative; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -100%);">
-            <div style="background-color: #2BB5FF; color: white; padding: 7px; border-radius: 9999px; box-shadow: 0 10px 20px -3px rgba(43, 181, 255, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.2); border: 2px solid #FFFFFF; display: flex; align-items: center; justify-content: center;">
+          <div style="position: relative; display: flex; flex-direction: column; align-items: center; cursor: grab;">
+            <div data-pin-head style="background-color: #2BB5FF; color: white; padding: 7px; border-radius: 9999px; box-shadow: 0 10px 20px -3px rgba(43, 181, 255, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.2); border: 2px solid #FFFFFF; display: flex; align-items: center; justify-content: center; transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease;">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/>
               </svg>
             </div>
             <div style="width: 2px; height: 6px; background-color: #2BB5FF;"></div>
-            <div style="width: 10px; height: 4px; background-color: rgba(0,0,0,0.25); border-radius: 9999px;"></div>
+            <div style="position: relative; display: flex; align-items: center; justify-content: center;">
+              <span data-pin-pulse style="position: absolute; width: 24px; height: 24px; border-radius: 9999px; border: 2px solid #2BB5FF; opacity: 0.6; animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;"></span>
+              <div data-pin-shadow style="width: 10px; height: 4px; background-color: rgba(0,0,0,0.25); border-radius: 9999px; transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 220ms ease;"></div>
+            </div>
           </div>
         `,
         iconSize: [36, 46],
@@ -120,8 +123,41 @@ export function GeofenceMapPicker({
         fillOpacity: 0.16,
       }).addTo(map);
 
-      // Handle marker drag
+      // Handle marker grab & drop micro-interactions
+      marker.on('dragstart', (e: any) => {
+        const el = e.target.getElement();
+        const head = el?.querySelector('[data-pin-head]') as HTMLElement | null;
+        const shadow = el?.querySelector('[data-pin-shadow]') as HTMLElement | null;
+        const pulse = el?.querySelector('[data-pin-pulse]') as HTMLElement | null;
+        if (head) {
+          head.style.transform = 'translateY(-6px) scale(1.12)';
+          head.style.boxShadow = '0 16px 28px -4px rgba(43, 181, 255, 0.55), 0 6px 10px -4px rgba(0, 0, 0, 0.25)';
+        }
+        if (shadow) {
+          shadow.style.transform = 'scale(0.65)';
+          shadow.style.opacity = '0.5';
+        }
+        if (pulse) {
+          pulse.style.display = 'none';
+        }
+      });
+
       marker.on('dragend', (e: any) => {
+        const el = e.target.getElement();
+        const head = el?.querySelector('[data-pin-head]') as HTMLElement | null;
+        const shadow = el?.querySelector('[data-pin-shadow]') as HTMLElement | null;
+        const pulse = el?.querySelector('[data-pin-pulse]') as HTMLElement | null;
+        if (head) {
+          head.style.transform = 'translateY(0) scale(1)';
+          head.style.boxShadow = '0 10px 20px -3px rgba(43, 181, 255, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.2)';
+        }
+        if (shadow) {
+          shadow.style.transform = 'scale(1)';
+          shadow.style.opacity = '1';
+        }
+        if (pulse) {
+          pulse.style.display = 'block';
+        }
         const position = e.target.getLatLng();
         const newLat = Number(position.lat.toFixed(6));
         const newLng = Number(position.lng.toFixed(6));
@@ -141,6 +177,13 @@ export function GeofenceMapPicker({
       mapInstanceRef.current = map;
       markerRef.current = marker;
       circleRef.current = circle;
+
+      // Ensure Leaflet recalculates container size after tab enter animation
+      setTimeout(() => {
+        if (isMounted && mapInstanceRef.current) {
+          mapInstanceRef.current.invalidateSize();
+        }
+      }, 200);
     }
 
     initMap();
@@ -161,8 +204,8 @@ export function GeofenceMapPicker({
     if (latitude !== null && longitude !== null) {
       markerRef.current.setLatLng([latitude, longitude]);
       circleRef.current.setLatLng([latitude, longitude]);
-      circleRef.current.setRadius(radiusMeters);
     }
+    circleRef.current.setRadius(radiusMeters);
   }, [latitude, longitude, radiusMeters]);
 
   // Handle address search via OpenStreetMap Nominatim
@@ -243,7 +286,7 @@ export function GeofenceMapPicker({
     <div className="space-y-3">
       {/* Search Bar & Location Controls */}
       <div className="relative">
-        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <div className="relative flex-1">
             <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none">
               <Icon regular={Search24Regular} size="sm" />
@@ -253,6 +296,12 @@ export function GeofenceMapPicker({
               placeholder={t('geofenceMapSearchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleSearch(e as unknown as React.FormEvent);
+                }
+              }}
               onFocus={() => {
                 if (searchResults.length > 0) setShowDropdown(true);
               }}
@@ -276,19 +325,6 @@ export function GeofenceMapPicker({
 
           <div className="flex items-center gap-2">
             <button
-              type="submit"
-              disabled={isSearching || !searchQuery.trim()}
-              className="btn-secondary h-10 px-4 rounded-2xl text-xs font-bold disabled:opacity-50"
-            >
-              {isSearching ? (
-                <span className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
-              ) : (
-                <Icon regular={Search24Regular} size="sm" />
-              )}
-              <span>{t('search')}</span>
-            </button>
-
-            <button
               type="button"
               onClick={handleUseCurrentLocation}
               disabled={locatingCurrent}
@@ -303,7 +339,7 @@ export function GeofenceMapPicker({
               <span className="hidden sm:inline">{t('geofenceMyGps')}</span>
             </button>
           </div>
-        </form>
+        </div>
 
         {/* Search Results Autocomplete Dropdown */}
         {showDropdown && searchResults.length > 0 && (

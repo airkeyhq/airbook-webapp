@@ -11,6 +11,8 @@ import { EmptyState } from '@/components/EmptyState';
 import { Checkbox } from '@/components/Checkbox';
 import { useAirBookStore } from '@/lib/store';
 import { Icon } from '@/components/primitives/Icon';
+import { ModuleHeader } from '@/components/primitives/ModuleHeader';
+import { PillButton } from '@/components/primitives/PillButton';
 import { SearchInput } from '@/components/primitives/SearchInput';
 import { Card } from '@/components/primitives/Card';
 import { Badge } from '@/components/primitives/Badge';
@@ -298,28 +300,24 @@ export const InventoryModule: React.FC = () => {
   }, [editRetailPrice, editCostPrice]);
 
   return (
-    <div className="w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-extrabold text-[var(--text-primary)] tracking-tight">
-            {t('inventoryTitle')}
-          </h2>
-          <p className="text-xs text-[var(--text-secondary)] mt-0.5 max-w-xl">
-            {t('inventoryDesc')}
-          </p>
-        </div>
-
-        {products.length > 0 && (
-          <motion.button
-            whileTap={{ scale: 0.95 }}
-            onClick={() => setIsAddModalOpen(true)}
-            className="btn-primary self-start sm:self-auto"
-          >
-            <Icon filled={Add24Filled} size="sm" className="flex-shrink-0" />
-            <span>{t('addProduct')}</span>
-          </motion.button>
-        )}
-      </div>
+    <div className="flex-1 flex flex-col overflow-hidden">
+      <ModuleHeader
+        items={[{ label: 'Inventory' }]}
+        right={
+          products.length > 0 ? (
+            <PillButton
+              variant="primary"
+              size="md"
+              onClick={() => setIsAddModalOpen(true)}
+            >
+              <Icon filled={Add24Filled} size="sm" className="flex-shrink-0" />
+              <span>{t('addProduct')}</span>
+            </PillButton>
+          ) : null
+        }
+      />
+      <div className="flex-1 overflow-y-auto p-4">
+        <div className="w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
         <StatCard
@@ -821,6 +819,8 @@ export const InventoryModule: React.FC = () => {
           </AnimatePresence>,
           document.body
         )}
+        </div>
+      </div>
     </div>
   );
 };

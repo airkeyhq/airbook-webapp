@@ -187,15 +187,7 @@ export const AnalyticsModule: React.FC = () => {
 
   return (
     <div className="w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-extrabold text-[var(--text-primary)] tracking-tight">
-            {t('analyticsTitle')}
-          </h2>
-          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-            {t('analyticsDesc')}
-          </p>
-        </div>
+      <div className="flex items-center justify-end gap-4">
 
         {/* Date-Range Segmented Control */}
         <ToggleGroup

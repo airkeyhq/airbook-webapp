@@ -243,8 +243,12 @@ function LoginFormContent() {
               <button
                 type="button"
                 onClick={async () => {
-                  const res = await signIn.social({ provider: 'google', callbackURL: urlRedirect || '/dashboard' });
-                  if (res?.data?.url) window.location.href = res.data.url;
+                  try {
+                    const res = await signIn.social({ provider: 'google', callbackURL: urlRedirect || '/dashboard' });
+                    if (res?.data?.url) window.location.href = res.data.url;
+                  } catch (err) {
+                    console.error('Google sign-in failed:', err);
+                  }
                 }}
                 className="w-full py-2.5 px-4 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 hover:bg-black/10 dark:hover:bg-white/10 text-xs font-bold text-[var(--text-primary)] flex items-center justify-center gap-2.5 transition-all cursor-pointer"
               >

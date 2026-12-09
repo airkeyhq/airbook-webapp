@@ -13,6 +13,9 @@ import { InlineIndicator } from '@/components/primitives/Indicator';
 import { isPasskeySupported, authenticateStationPasskey } from '@/lib/passkey';
 import { CircleCloudIcon } from '@/components/Logo';
 import { Icon } from '@/components/primitives/Icon';
+import { ActionFooter } from '@/components/primitives/ActionFooter';
+import { ModuleHeader } from '@/components/primitives/ModuleHeader';
+import { PillButton } from '@/components/primitives/PillButton';
 import { Card } from '@/components/primitives/Card';
 import { Badge } from '@/components/primitives/Badge';
 import {
@@ -388,43 +391,34 @@ export const WalkInKioskModule: React.FC = () => {
   const avgWait = waitingGuests.length > 0 ? Math.round(waitingGuests.length * 14) : 0;
 
   return (
-    <div className="w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+    <div className="flex-1 flex flex-col overflow-hidden">
+      <ModuleHeader
+        items={[{ label: 'Walk-In Kiosk' }]}
+        right={
           <div className="flex items-center gap-2">
-            <h2 className="text-xl font-extrabold text-[var(--text-primary)] tracking-tight">
-              {t('kioskTitle')}
-            </h2>
-            <span className="px-2.5 py-0.5 rounded-full bg-black/5 dark:bg-white/10 text-[var(--text-secondary)] border border-[var(--border-subtle)] text-[10px] font-mono font-extrabold uppercase">
-              <span>{t('kioskActive')}</span>
-            </span>
+            <PillButton
+              variant="ghost"
+              size="md"
+              onClick={() => setIsLaunchModalOpen(true)}
+            >
+              <Icon filled={Open24Filled} size="sm" tone="secondary" />
+              <span>{t('launchIpadKiosk')}</span>
+            </PillButton>
+            {queue.length > 0 && (
+              <PillButton
+                variant="primary"
+                size="md"
+                onClick={() => setIsCheckInOpen(true)}
+              >
+                <Icon filled={Add24Filled} size="sm" />
+                <span>{t('walkInCheckIn')}</span>
+              </PillButton>
+            )}
           </div>
-          <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-2xl">
-            {t('kioskDesc')}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setIsLaunchModalOpen(true)}
-            className="btn-secondary h-10 px-4 rounded-2xl flex items-center gap-1.5 text-xs font-bold"
-          >
-            <Icon filled={Open24Filled} size="sm" tone="secondary" />
-            <span>{t('launchIpadKiosk')}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsCheckInOpen(true)}
-            className="btn-primary self-start sm:self-auto"
-          >
-            <Icon filled={Add24Filled} size="sm" />
-            <span>{t('walkInCheckIn')}</span>
-          </button>
-        </div>
-      </div>
+        }
+      />
+      <div className="flex-1 overflow-y-auto p-4">
+        <div className="w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
 
       {!loading && queue.length === 0 ? (
         <EmptyState
@@ -801,8 +795,9 @@ export const WalkInKioskModule: React.FC = () => {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 16 }}
                 transition={{ type: 'spring', damping: 28, stiffness: 380 }}
-                className="relative z-10 w-full max-w-md bg-[var(--bg-primary)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-7 shadow-2xl space-y-6"
+                className="relative z-10 w-full max-w-md bg-[var(--bg-primary)] border border-[var(--border-subtle)] rounded-3xl overflow-hidden shadow-2xl"
               >
+                <div className="p-6 sm:p-7 space-y-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-2xl bg-[var(--color-accent-primary)]/10 text-[var(--color-accent-primary)] border border-[var(--color-accent-primary)]/20 flex items-center justify-center">
@@ -831,7 +826,7 @@ export const WalkInKioskModule: React.FC = () => {
                 </p>
 
                 {/* Staff Exit PIN Highlight Card */}
-                <div className="p-4 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] space-y-2.5">
+                <Card className="p-4 space-y-2.5 bg-[var(--bg-secondary)]">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Icon regular={LockClosed24Regular} size="sm" tone="accent" />
@@ -839,36 +834,27 @@ export const WalkInKioskModule: React.FC = () => {
                         {t('kioskStaffExitPinNotice')}
                       </span>
                     </div>
-                    <span className="px-3 py-1 rounded-xl bg-black/5 dark:bg-white/10 border border-[var(--border-subtle)] font-mono font-black text-sm tracking-widest text-[var(--text-primary)]">
+                    <span className="px-3 py-1 rounded-full bg-black/5 dark:bg-white/10 border border-[var(--border-subtle)] font-mono font-black text-sm tracking-widest text-[var(--text-primary)]">
                       {effectivePin}
                     </span>
                   </div>
                   <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
                     {t('kioskStaffExitPinDesc')}
                   </p>
+                </Card>
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-center gap-2.5 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsLaunchModalOpen(false)}
-                    className="w-full sm:w-auto flex-1 btn-secondary h-11 rounded-2xl text-xs font-extrabold"
-                  >
-                    {t('cancel')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsLaunchModalOpen(false);
-                      setKioskStep(1);
-                      setIsIpadKioskOpen(true);
-                    }}
-                    className="w-full sm:w-auto flex-1 btn-primary h-11 rounded-2xl flex items-center justify-center gap-2 text-xs font-extrabold"
-                  >
-                    <Icon filled={Sparkle24Filled} size="sm" />
-                    <span>{t('kioskStartSession')}</span>
-                  </button>
-                </div>
+                <ActionFooter
+                  bordered
+                  secondaryLabel={t('cancel')}
+                  onSecondaryClick={() => setIsLaunchModalOpen(false)}
+                  primaryLabel={t('kioskStartSession')}
+                  onPrimaryClick={() => {
+                    setIsLaunchModalOpen(false);
+                    setKioskStep(1);
+                    setIsIpadKioskOpen(true);
+                  }}
+                />
               </motion.div>
             </div>
           )}
@@ -1207,6 +1193,8 @@ export const WalkInKioskModule: React.FC = () => {
         </AnimatePresence>,
         document.body
       )}
+        </div>
+      </div>
     </div>
   );
 };

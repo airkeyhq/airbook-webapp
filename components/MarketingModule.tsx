@@ -10,7 +10,14 @@ import { CustomSelect } from './CustomSelect';
 import { FloatingInput, FloatingTextarea } from './FloatingInput';
 import { EmptyState } from './EmptyState';
 import { Icon } from '@/components/primitives/Icon';
+import { ModuleHeader } from '@/components/primitives/ModuleHeader';
 import { Card } from '@/components/primitives/Card';
+import { PillButton } from '@/components/primitives/PillButton';
+import { Switch } from '@/components/primitives/Switch';
+import { RollingNumber } from '@/components/primitives/RollingNumber';
+import { Badge } from '@/components/primitives/Badge';
+import { Dialog } from '@/components/primitives/Dialog';
+import { ActionFooter } from '@/components/primitives/ActionFooter';
 import {
   Send24Filled,
   Send24Regular,
@@ -296,64 +303,63 @@ export const MarketingModule: React.FC = () => {
   const requiredCredits = (campChannel === 'sms' || campChannel === 'both') ? getAudienceCount(campAudience) * smsSegments : 0;
 
   return (
-    <div className="w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
-      {/* ─── SECTION 1: HEADER ─── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-extrabold text-[var(--text-primary)] tracking-tight">
-            {t('marketingTitle')}
-          </h2>
-          <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-2xl">
-            {t('marketingDesc')}
-          </p>
-        </div>
-
-        {campaignsList.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setIsCampaignDrawerOpen(true)}
-            className="btn-primary self-start sm:self-auto flex-shrink-0"
-          >
-            <Icon filled={Add24Filled} size="sm" />
-            <span>{t('newBroadcastCampaign')}</span>
-          </button>
-        )}
-      </div>
+    <div className="flex-1 flex flex-col overflow-hidden">
+      <ModuleHeader
+        items={[{ label: 'AI Marketing' }]}
+        right={
+          campaignsList.length > 0 ? (
+            <PillButton
+              variant="primary"
+              size="md"
+              onClick={() => setIsCampaignDrawerOpen(true)}
+            >
+              <Icon filled={Add24Filled} size="sm" />
+              <span>{t('newBroadcastCampaign')}</span>
+            </PillButton>
+          ) : null
+        }
+      />
+      <div className="flex-1 overflow-y-auto p-4">
+        <div className="w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
 
       {/* ─── SECTION 2: UNIFORM METRICS & BALANCE RIBBON ─── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         {/* Metric 1: SMS Credits Balance */}
-        <Card className="p-4 sm:p-5 flex flex-col justify-between space-y-3">
-          <div className="flex items-center gap-2">
-            <Icon regular={Phone24Regular} size="sm" tone="secondary" />
-            <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--text-secondary)]">
-              {t('smsCreditsBalance')}
-            </span>
-          </div>
-          <div className="flex items-baseline justify-between pt-1">
+        <Card
+          variant="envelope"
+          trayHeader={
+            <div className="flex items-center gap-2">
+              <Icon regular={Phone24Regular} size="sm" tone="secondary" />
+              <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--text-secondary)]">
+                {t('smsCreditsBalance')}
+              </span>
+            </div>
+          }
+        >
+          <div className="flex items-center justify-between">
             <p className="text-3xl font-extrabold text-[var(--text-primary)] font-mono">
-              {smsCreditsRemaining}
+              <RollingNumber value={smsCreditsRemaining} />
             </p>
-            <button
-              type="button"
-              onClick={() => setIsTopUpOpen(true)}
-              className="px-3.5 py-2 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[var(--text-primary)] border border-[var(--border-subtle)] font-extrabold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
+            <PillButton onClick={() => setIsTopUpOpen(true)}>
               <Icon filled={Add24Filled} size="sm" className="w-3.5 h-3.5" />
               <span>{t('topUpBtn')}</span>
-            </button>
+            </PillButton>
           </div>
         </Card>
 
         {/* Metric 2: Email Marketing Engine */}
-        <Card className="p-4 sm:p-5 flex flex-col justify-between space-y-3">
-          <div className="flex items-center gap-2">
-            <Icon regular={Mail24Regular} size="sm" tone="secondary" />
-            <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--text-secondary)]">
-              {t('emailMarketing')}
-            </span>
-          </div>
-          <div className="flex items-baseline justify-between pt-1">
+        <Card
+          variant="envelope"
+          trayHeader={
+            <div className="flex items-center gap-2">
+              <Icon regular={Mail24Regular} size="sm" tone="secondary" />
+              <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--text-secondary)]">
+                {t('emailMarketing')}
+              </span>
+            </div>
+          }
+        >
+          <div className="flex items-baseline justify-between">
             <p className="text-3xl font-extrabold text-[var(--text-primary)]">
               {t('unlimited')}
             </p>
@@ -365,19 +371,20 @@ export const MarketingModule: React.FC = () => {
       </div>
 
       {/* ─── SECTION 3: STRUCTURED AUTOMATED RETENTION TRIGGERS ─── */}
-      <div className="space-y-3 pt-2">
-        <div className="flex items-center justify-between">
+      <Card
+        variant="envelope-flush"
+        innerClassName="divide-y divide-[var(--border-subtle)] overflow-visible"
+        trayHeader={
           <div>
-            <h3 className="text-sm font-extrabold text-[var(--text-primary)]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
               {t('automatedTriggers')}
             </h3>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">
               {t('platformProtectionDesc')}
             </p>
           </div>
-        </div>
-
-        <div className="bg-[var(--bg-primary)] border border-[var(--border-subtle)] rounded-3xl overflow-visible divide-y divide-[var(--border-subtle)] shadow-xs">
+        }
+      >
           {/* Trigger 1: 5-Star Google Reviews */}
           <div className="p-4 sm:p-5 space-y-3 rounded-t-3xl relative z-20 hover:bg-black/[0.01] dark:hover:bg-white/[0.01] transition-colors">
             {/* Top Row: Icon + Title & Description (Left) vs Toggle Switch (Right) */}
@@ -396,22 +403,10 @@ export const MarketingModule: React.FC = () => {
                 </div>
               </div>
 
-              {/* Custom Animated iOS Toggle Switch */}
-              <button
-                type="button"
-                role="switch"
-                aria-checked={autoReviewEnabled}
-                onClick={() => handleToggleAutoReview(!autoReviewEnabled)}
-                className={`w-12 h-7 rounded-full p-1 transition-colors cursor-pointer flex-shrink-0 flex items-center ${
-                  autoReviewEnabled ? 'bg-emerald-500 justify-end' : 'bg-black/10 dark:bg-white/10 justify-start'
-                }`}
-              >
-                <motion.div
-                  layout
-                  transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                  className="w-5 h-5 rounded-full bg-white shadow-md"
-                />
-              </button>
+              <Switch
+                checked={autoReviewEnabled}
+                onChange={handleToggleAutoReview}
+              />
             </div>
 
             {/* Vertically Stacked Controls Row: Input + 3-Dots */}
@@ -429,14 +424,15 @@ export const MarketingModule: React.FC = () => {
 
               {/* 3-Dots Action Popover */}
               <div ref={reviewActionsRef} className="relative flex-shrink-0">
-                <button
-                  type="button"
+                <PillButton
+                  iconOnly
+                  size="sm"
                   onClick={() => setReviewActionsOpen(!reviewActionsOpen)}
-                  className="w-8 h-8 rounded-full flex items-center justify-center bg-black/5 dark:bg-white/5 hover:bg-black/10 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                  active={reviewActionsOpen}
                   aria-label={t('moreActions')}
                 >
                   <Icon filled={MoreHorizontal24Filled} size="sm" />
-                </button>
+                </PillButton>
 
                 <AnimatePresence>
                   {reviewActionsOpen && (
@@ -484,22 +480,10 @@ export const MarketingModule: React.FC = () => {
                 </div>
               </div>
 
-              {/* Custom Animated iOS Toggle Switch */}
-              <button
-                type="button"
-                role="switch"
-                aria-checked={autoReengagementEnabled}
-                onClick={() => handleToggleAutoReengagement(!autoReengagementEnabled)}
-                className={`w-12 h-7 rounded-full p-1 transition-colors cursor-pointer flex-shrink-0 flex items-center ${
-                  autoReengagementEnabled ? 'bg-emerald-500 justify-end' : 'bg-black/10 dark:bg-white/10 justify-start'
-                }`}
-              >
-                <motion.div
-                  layout
-                  transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                  className="w-5 h-5 rounded-full bg-white shadow-md"
-                />
-              </button>
+              <Switch
+                checked={autoReengagementEnabled}
+                onChange={handleToggleAutoReengagement}
+              />
             </div>
 
             {/* Vertically Stacked Controls Row: CustomSelect */}
@@ -518,35 +502,35 @@ export const MarketingModule: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
-      </div>
+      </Card>
 
       {/* ─── SECTION 4: SENT CAMPAIGNS HISTORY ─── */}
-      <div className="space-y-3 pt-2">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-extrabold text-[var(--text-primary)]">
-              {t('sentCampaigns')}
-            </h3>
-            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-              {t('totalDispatches').replace('{count}', String(campaignsList.length))}
-            </p>
-          </div>
-        </div>
-
-        {campaignsList.length === 0 ? (
-          <EmptyState
-            icon={Send24Regular}
-            title={t('noCampaignsFound')}
-            description={t('noCampaignsSub')}
-            action={{
-              label: t('newBroadcastCampaign'),
-              onClick: () => setIsCampaignDrawerOpen(true),
-              icon: Add24Filled,
-            }}
-          />
-        ) : (
-          <div className="bg-[var(--bg-primary)] border border-[var(--border-subtle)] rounded-3xl overflow-hidden divide-y divide-[var(--border-subtle)] shadow-xs">
+      {campaignsList.length === 0 ? (
+        <EmptyState
+          icon={Send24Regular}
+          title={t('noCampaignsFound')}
+          description={t('noCampaignsSub')}
+          action={{
+            label: t('newBroadcastCampaign'),
+            onClick: () => setIsCampaignDrawerOpen(true),
+            icon: Add24Filled,
+          }}
+        />
+      ) : (
+        <Card
+          variant="envelope-flush"
+          innerClassName="divide-y divide-[var(--border-subtle)]"
+          trayHeader={
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                {t('sentCampaigns')}
+              </h3>
+              <span className="text-[11px] font-semibold text-[var(--text-muted)]">
+                {t('totalDispatches').replace('{count}', String(campaignsList.length))}
+              </span>
+            </div>
+          }
+        >
             {campaignsList.map((camp) => (
               <div
                 key={camp.id}
@@ -566,12 +550,12 @@ export const MarketingModule: React.FC = () => {
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h4 className="text-xs font-extrabold text-[var(--text-primary)]">{camp.name}</h4>
-                      <span className="px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/5 text-[10px] font-extrabold text-[var(--text-secondary)] uppercase">
+                      <Badge variant="subtle" size="xs">
                         {camp.channel.toUpperCase()}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/5 text-[var(--text-secondary)] text-[10px] font-bold">
+                      </Badge>
+                      <Badge variant="success" size="xs">
                         {t('deliveredStatus')}
-                      </span>
+                      </Badge>
                     </div>
                     <p className="text-xs text-[var(--text-secondary)] line-clamp-1">
                       &quot;{camp.messageTemplate}&quot;
@@ -591,157 +575,110 @@ export const MarketingModule: React.FC = () => {
                 </div>
               </div>
             ))}
+        </Card>
+      )}
+
+      {/* ─── MODAL: NEW BROADCAST CAMPAIGN ─── */}
+      <Dialog
+        open={isCampaignDrawerOpen}
+        onClose={() => setIsCampaignDrawerOpen(false)}
+        title={t('newBroadcastCampaign')}
+      >
+        <form onSubmit={handleLaunchCampaign} className="space-y-4">
+          <FloatingInput
+            label={t('campaignName')}
+            type="text"
+            required
+            placeholder={t('vipCampaignPlaceholder')}
+            value={campName}
+            onChange={(e) => setCampName(e.target.value)}
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <CustomSelect
+              label={t('targetAudience')}
+              value={campAudience}
+              onChange={(val) => setCampAudience(val as any)}
+              options={[
+                { value: 'all', label: t('audienceAll', { count: totalClientsCount }) },
+                { value: 'vip', label: t('audienceVip', { count: Math.max(5, Math.round(totalClientsCount * 0.25)) }) },
+                { value: 'lapsed', label: t('audienceLapsed', { count: Math.max(8, Math.round(totalClientsCount * 0.4)) }) },
+                { value: 'new', label: t('audienceNew', { count: Math.max(4, Math.round(totalClientsCount * 0.15)) }) },
+              ]}
+            />
+
+            <CustomSelect
+              label={t('campaignChannel')}
+              value={campChannel}
+              onChange={(val) => setCampChannel(val as any)}
+              options={[
+                { value: 'sms', label: t('channelSms') },
+                { value: 'email', label: `${t('channelEmail')} (${t('freeLabel')})` },
+                { value: 'both', label: t('channelBoth') },
+              ]}
+            />
           </div>
-        )}
-      </div>
 
-      {/* ─── DRAWER: NEW BROADCAST CAMPAIGN COMPOSER (Portaled) ─── */}
-      {mounted &&
-        createPortal(
-          <AnimatePresence>
-            {isCampaignDrawerOpen && (
-              <div className="fixed inset-0 z-[300] flex items-end md:items-center justify-center p-0 md:p-4">
-                {/* Full-Screen Backdrop Dimming Overlay */}
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  onClick={() => setIsCampaignDrawerOpen(false)}
-                  className="fixed inset-0 bg-black/60 backdrop-blur-md"
-                />
+          <div className="space-y-1.5">
+            <FloatingTextarea
+              label={`${t('messageComposer')} · ${t('charCount', { chars: charCount, segments: smsSegments })}`}
+              rows={3}
+              required
+              highlightVariables
+              value={campMessage}
+              onChange={(e) => setCampMessage(e.target.value)}
+            />
 
-                {/* Mobile Bottom Sheet / Desktop Centered Drawer Panel */}
-                <motion.div
-                  initial={{ opacity: 0, y: 30, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 30, scale: 0.98 }}
-                  transition={{ type: 'spring', damping: 26, stiffness: 320 }}
-                  className="relative w-full md:max-w-2xl bg-[var(--bg-primary)] border-t md:border border-[var(--border-subtle)] rounded-t-[32px] md:rounded-3xl rounded-b-none md:rounded-b-3xl shadow-2xl z-10 flex flex-col max-h-[92vh] md:max-h-[85vh] overflow-hidden"
+            <div className="flex items-center gap-1.5 flex-wrap pt-1">
+              {['{clientName}', '{businessName}', '{bookingUrl}', '{staffName}'].map((tag) => (
+                <PillButton
+                  key={tag}
+                  size="sm"
+                  onClick={() => setCampMessage((prev) => `${prev} ${tag}`)}
+                  className="font-mono !bg-sky-500/10 !text-sky-600 dark:!text-sky-400 hover:!bg-sky-500/20"
                 >
-                  {/* Mobile Drag Handle Pull Bar */}
-                  <div className="w-full pt-3 pb-1 flex md:hidden justify-center bg-[var(--bg-primary)] flex-shrink-0">
-                    <div className="w-12 h-1.5 rounded-full bg-black/20 dark:bg-white/20" />
-                  </div>
+                  + {tag}
+                </PillButton>
+              ))}
+            </div>
+          </div>
 
-                  {/* Header */}
-                  <div className="w-full px-6 py-4 flex items-center justify-between flex-shrink-0 bg-[var(--bg-primary)] border-b border-[var(--border-subtle)]">
-                    <div>
-                      <h3 className="text-base font-extrabold text-[var(--text-primary)]">
-                        {t('newBroadcastCampaign')}
-                      </h3>
-                      <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                        {t('blastPromotionsDesc')}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsCampaignDrawerOpen(false)}
-                      className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 transition-colors flex items-center justify-center text-[var(--text-secondary)] cursor-pointer"
-                      aria-label={t('close')}
-                    >
-                      <Icon filled={Dismiss24Filled} size="sm" />
-                    </button>
-                  </div>
-
-                  {/* Form Body */}
-                  <form onSubmit={handleLaunchCampaign} className="flex flex-col flex-1 overflow-hidden">
-                    <div className="p-6 overflow-y-auto space-y-3.5 flex-1">
-                      <FloatingInput
-                        label={t('campaignName')}
-                        type="text"
-                        required
-                        placeholder={t('vipCampaignPlaceholder')}
-                        value={campName}
-                        onChange={(e) => setCampName(e.target.value)}
-                      />
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        <CustomSelect
-                          label={t('targetAudience')}
-                          value={campAudience}
-                          onChange={(val) => setCampAudience(val as any)}
-                          options={[
-                            { value: 'all', label: t('audienceAll', { count: totalClientsCount }) },
-                            { value: 'vip', label: t('audienceVip', { count: Math.max(5, Math.round(totalClientsCount * 0.25)) }) },
-                            { value: 'lapsed', label: t('audienceLapsed', { count: Math.max(8, Math.round(totalClientsCount * 0.4)) }) },
-                            { value: 'new', label: t('audienceNew', { count: Math.max(4, Math.round(totalClientsCount * 0.15)) }) },
-                          ]}
-                        />
-
-                        <CustomSelect
-                          label={t('campaignChannel')}
-                          value={campChannel}
-                          onChange={(val) => setCampChannel(val as any)}
-                          options={[
-                            { value: 'sms', label: t('channelSms') },
-                            { value: 'email', label: `${t('channelEmail')} (${t('freeLabel')})` },
-                            { value: 'both', label: t('channelBoth') },
-                          ]}
-                        />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <FloatingTextarea
-                          label={`${t('messageComposer')} · ${t('charCount', { chars: charCount, segments: smsSegments })}`}
-                          rows={3}
-                          required
-                          value={campMessage}
-                          onChange={(e) => setCampMessage(e.target.value)}
-                        />
-
-                        <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                          {['{clientName}', '{businessName}', '{bookingUrl}', '{staffName}'].map((tag) => (
-                            <button
-                              key={tag}
-                              type="button"
-                              onClick={() => setCampMessage((prev) => `${prev} ${tag}`)}
-                              className="px-2 py-0.5 rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[10px] font-mono font-bold transition-colors cursor-pointer"
-                            >
-                              + {tag}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Smartphone Live Preview Simulator */}
-                      <div className="p-4 rounded-3xl bg-black/5 dark:bg-white/5 border border-[var(--border-subtle)] space-y-2">
-                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-secondary)]">
-                          {t('smartphonePreview')}
-                        </p>
-                        <div className="p-3.5 rounded-2xl bg-blue-600 text-white text-xs font-medium max-w-sm shadow-sm space-y-1">
-                          <p className="leading-relaxed">{previewText}</p>
-                          <p className="text-[9px] text-blue-200 text-right">{t('deliveredViaAirbookEngine')}</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Side-to-Side Bottom Action Banner */}
-                    <div className="w-full border-t border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 sm:p-5 rounded-none flex-shrink-0 z-30 flex items-center justify-between gap-4">
-                      <div>
-                        <p className="text-xs font-extrabold text-[var(--text-primary)]">
-                          {requiredCredits > 0 ? t('creditsRequired', { count: requiredCredits }) : t('freeEmailDispatch')}
-                        </p>
-                        <p className="text-[10px] text-[var(--text-secondary)] font-mono">
-                          {t('currentBalanceCredits').replace('{count}', String(smsCreditsRemaining))}
-                        </p>
-                      </div>
-
-                      <button
-                        type="submit"
-                        disabled={sendingCampaign}
-                        className="btn-primary disabled:opacity-50"
-                      >
-                        <Icon filled={Send24Filled} size="sm" />
-                        <span>{sendingCampaign ? t('dispatchingState') : t('launchCampaign')}</span>
-                      </button>
-                    </div>
-                  </form>
-                </motion.div>
+          {/* Smartphone Live Preview Simulator */}
+          <Card
+            variant="envelope"
+            trayHeader={
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-secondary)]">
+                {t('smartphonePreview')}
+              </span>
+            }
+          >
+            <div className="flex flex-col items-end">
+              <div className="px-4 py-2.5 rounded-[18px] rounded-br-[4px] bg-[#2BB5FF] text-white text-xs font-medium max-w-sm shadow-sm">
+                <p className="leading-relaxed">{previewText}</p>
               </div>
-            )}
-          </AnimatePresence>,
-          document.body
-        )}
+              <p className="text-[10px] text-[var(--text-muted)] mt-1 pr-1">{t('deliveredViaAirbookEngine')}</p>
+            </div>
+          </Card>
+
+          <ActionFooter
+            bordered
+            className="-mx-6 -mb-6"
+            leading={
+              <div>
+                <p className="text-xs font-extrabold text-[var(--text-primary)]">
+                  {requiredCredits > 0 ? t('creditsRequired', { count: requiredCredits }) : t('freeEmailDispatch')}
+                </p>
+                <p className="text-[10px] text-[var(--text-secondary)] font-mono">
+                  {t('currentBalanceCredits').replace('{count}', String(smsCreditsRemaining))}
+                </p>
+              </div>
+            }
+            primaryLabel={sendingCampaign ? t('dispatchingState') : t('launchCampaign')}
+            primaryLoading={sendingCampaign}
+            onPrimaryClick={() => {}}
+          />
+        </form>
+      </Dialog>
 
       {/* ─── MODAL: TOP UP SMS CREDITS (Portaled) ─── */}
       {mounted &&
@@ -832,6 +769,8 @@ export const MarketingModule: React.FC = () => {
           </AnimatePresence>,
           document.body
         )}
+        </div>
+      </div>
     </div>
   );
 };

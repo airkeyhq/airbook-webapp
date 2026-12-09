@@ -8,6 +8,7 @@ import { EmptyState } from './EmptyState';
 import { InlineIndicator } from '@/components/primitives/Indicator';
 import { NowLine } from '@/components/primitives/NowLine';
 import { Icon } from '@/components/primitives/Icon';
+import { PillButton } from '@/components/primitives/PillButton';
 import { Clock24Regular, Add24Filled, Person24Regular, Money24Regular, CheckmarkCircle24Regular, Eye24Filled, Payment24Filled, Calendar24Filled, Sparkle24Filled, CheckmarkCircle24Filled, Calendar24Regular } from '@fluentui/react-icons';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i); // 0:00 to 23:00
@@ -180,7 +181,8 @@ export const TimeGrid: React.FC<TimeGridProps> = ({ onSelectAppointment }) => {
     const sortedApts = [...listApts].sort((a, b) => a.startTime.localeCompare(b.startTime));
 
     return (
-      <div className="flex-1 w-full bg-[var(--grid-bg)] overflow-y-auto p-4 sm:p-6 max-w-4xl mx-auto space-y-4">
+      <div className="flex-1 w-full bg-[var(--grid-bg)] overflow-y-auto p-4 sm:p-6">
+        <div className="max-w-4xl mx-auto space-y-4">
         {/* Agenda Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
           <div>
@@ -192,13 +194,17 @@ export const TimeGrid: React.FC<TimeGridProps> = ({ onSelectAppointment }) => {
             </p>
           </div>
 
-          <button
-            onClick={() => openBookingDrawer()}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-black text-white dark:bg-white dark:text-black font-extrabold text-xs shadow-md hover:opacity-90 transition-opacity self-start sm:self-auto"
-          >
-            <Icon filled={Add24Filled} size="md" />
-            <span>{t('newAppointment')}</span>
-          </button>
+          {sortedApts.length > 0 && (
+            <PillButton
+              variant="primary"
+              size="md"
+              onClick={() => openBookingDrawer()}
+              className="self-start sm:self-auto"
+            >
+              <Icon filled={Add24Filled} size="sm" />
+              <span>{t('newAppointment')}</span>
+            </PillButton>
+          )}
         </div>
 
         {/* List of Appointments or Empty State */}
@@ -276,6 +282,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({ onSelectAppointment }) => {
             })}
           </div>
         )}
+        </div>
       </div>
     );
   }

@@ -9,6 +9,12 @@ import { useAirBookStore } from '@/lib/store';
 import { useToast } from '@/components/Toast';
 import { DatePicker } from '@/components/primitives/DatePicker';
 import { Icon } from '@/components/primitives/Icon';
+import { ActionFooter } from '@/components/primitives/ActionFooter';
+import { PillButton } from '@/components/primitives/PillButton';
+import { TagInput } from '@/components/primitives/TagInput';
+import { ToggleGroup } from '@/components/primitives/ToggleGroup';
+import { DataTable } from '@/components/DataTable';
+import { StatCard } from '@/components/StatCard';
 import {
   Save24Filled,
   Dismiss24Filled,
@@ -117,10 +123,11 @@ export const ClientNotesModal: React.FC<ClientNotesModalProps> = ({
   onClientUpdated,
 }) => {
   const { t } = useTranslation();
-  const { appointments } = useAirBookStore();
+  const { appointments, clientTagPresets } = useAirBookStore();
   const { addToast } = useToast();
 
   const [activeTab, setActiveTab] = useState<'specs' | 'photos' | 'waivers' | 'contact' | 'history'>('specs');
+  const [specsSubTab, setSpecsSubTab] = useState<'specs' | 'tags' | 'preferences' | 'allergies' | 'notes'>('specs');
   const initialNameParts = useMemo(() => splitClientName(clientName), [clientName]);
   const [firstName, setFirstName] = useState(initialNameParts.first);
   const [lastName, setLastName] = useState(initialNameParts.last);
@@ -132,6 +139,8 @@ export const ClientNotesModal: React.FC<ClientNotesModalProps> = ({
   const [allergies, setAllergies] = useState(initialAllergies);
   const [tags, setTags] = useState<string[]>(initialTags);
   const [customSpecs, setCustomSpecs] = useState<CustomSpecItem[]>(initialSpecs);
+  const [newFamilyName, setNewFamilyName] = useState('');
+  const [newFamilyRel, setNewFamilyRel] = useState('Family');
   const [photos, setPhotos] = useState<ClientPhotoItem[]>(initialPhotos);
 
   const [signedWaivers, setSignedWaivers] = useState<any[]>([]);
@@ -467,7 +476,7 @@ export const ClientNotesModal: React.FC<ClientNotesModalProps> = ({
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: '100%', opacity: 0 }}
             transition={{ type: 'spring', damping: 28, stiffness: 350 }}
-            className="relative w-full max-w-2xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] rounded-t-[32px] md:rounded-3xl shadow-2xl z-10 flex flex-col max-h-[92vh] overflow-hidden"
+            className="relative w-full max-w-4xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] rounded-t-[32px] md:rounded-3xl shadow-2xl z-10 flex flex-col h-[92vh] md:h-[86vh] overflow-hidden"
           >
           <div className="w-full pt-3 pb-1 flex md:hidden justify-center bg-[var(--bg-primary)] flex-shrink-0 rounded-t-[32px]">
             <div className="w-12 h-1.5 rounded-full bg-black/20 dark:bg-white/20" />
@@ -533,9 +542,9 @@ export const ClientNotesModal: React.FC<ClientNotesModalProps> = ({
             </div>
           </div>
 
-          {/* Unified Design System Segmented Control Tabs */}
-          <div className="px-5 md:px-6 pt-4 pb-1 bg-[var(--bg-primary)] flex-shrink-0">
-            <div className="grid grid-cols-5 gap-1 p-1 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] w-full">
+          {/* Split Body: Left Sidebar Navigation + Right Content */}
+          <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
+            <nav className="md:w-52 border-b md:border-b-0 md:border-r border-[var(--border-subtle)] bg-[var(--bg-secondary)]/30 p-3 flex md:flex-col gap-1 overflow-x-auto md:overflow-y-auto flex-shrink-0">
               {[
                 {
                   id: 'specs',
@@ -574,31 +583,56 @@ export const ClientNotesModal: React.FC<ClientNotesModalProps> = ({
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id as any)}
-                    className={`relative flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-1 sm:px-2 rounded-xl text-xs transition-all cursor-pointer select-none ${
+                    className={`relative flex items-center justify-between gap-2.5 py-2.5 px-3 rounded-xl text-xs transition-colors cursor-pointer select-none whitespace-nowrap ${
                       isActive
-                        ? 'bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-xs font-extrabold border border-black/5 dark:border-white/10'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-black/[0.02] dark:hover:bg-white/[0.02] font-semibold'
+                        ? 'text-[var(--text-primary)] font-extrabold'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-semibold'
                     }`}
                   >
-                    <Icon regular={TabIcon} size="sm" className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
-                    <span className="truncate text-[10px] sm:text-xs font-bold">{tab.label}</span>
+                    {isActive && (
+                      <motion.span
+                        layoutId="clientModalSidebarPill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-[var(--bg-primary)] shadow-xs border border-[var(--border-subtle)]"
+                      />
+                    )}
+                    <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+                      <Icon regular={TabIcon} size="sm" className="w-4 h-4 flex-shrink-0" />
+                      <span className="truncate font-bold">{tab.label}</span>
+                    </div>
                     {tab.badge !== undefined && (
-                      <span className="hidden sm:inline-flex px-1.5 py-0.2 rounded-full bg-black/5 dark:bg-white/10 text-[9px] font-mono font-black">
+                      <span className="relative z-10 px-1.5 py-0.5 rounded-full bg-black/5 dark:bg-white/10 text-[10px] font-mono font-black">
                         {tab.badge}
                       </span>
                     )}
                     {tab.dot && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 ring-2 ring-[var(--bg-primary)] flex-shrink-0" />
+                      <span className="relative z-10 w-1.5 h-1.5 rounded-full bg-[var(--color-accent-primary)] flex-shrink-0" />
                     )}
                   </button>
                 );
               })}
-            </div>
-          </div>
+            </nav>
+
+            {/* Right Content Area */}
+            <div className="flex-1 overflow-y-auto min-h-0">
 
           <div className="p-5 md:p-6 overflow-y-auto space-y-5 flex-1 bg-[var(--bg-primary)]">
             {activeTab === 'specs' && (
               <div className="space-y-5">
+                <ToggleGroup
+                  fullWidth
+                  value={specsSubTab}
+                  onChange={(v) => setSpecsSubTab(String(v) as any)}
+                  options={[
+                    { value: "specs", label: "Specs" },
+                    { value: "tags", label: "Tags" },
+                    { value: "preferences", label: "Preferences" },
+                    { value: "allergies", label: "Allergies" },
+                    { value: "notes", label: "Notes" },
+                  ]}
+                />
+                {specsSubTab === "specs" && (
+                  <div className="space-y-5">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
@@ -622,32 +656,17 @@ export const ClientNotesModal: React.FC<ClientNotesModalProps> = ({
                   </div>
 
                   {isAddingSpec && (
-                    <div className="p-4 sm:p-5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] space-y-4 shadow-xs">
-                      {/* Industry Specialty Pills */}
-                      <div className="space-y-1.5">
-                        <span className="text-[10px] uppercase font-bold text-[var(--text-secondary)] tracking-wider">
-                          {t('selectProfessionPreset')}
-                        </span>
-                        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                          {INDUSTRY_SPEC_CATEGORIES.map((cat) => {
-                            const isSelected = selectedIndustry === cat.id;
-                            return (
-                              <button
-                                key={cat.id}
-                                type="button"
-                                onClick={() => handleSelectIndustry(cat.id)}
-                                className={`h-8 px-3 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
-                                  isSelected
-                                    ? 'bg-black text-white dark:bg-white dark:text-black shadow-xs'
-                                    : 'bg-black/5 dark:bg-white/5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                                }`}
-                              >
-                                <span>{t(cat.nameKey as any)}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
+                    <div className="rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] overflow-hidden shadow-xs">
+                      <div className="p-4 sm:p-5 space-y-4">
+                        <CustomSelect
+                          label="Specialty Preset"
+                          value={selectedIndustry}
+                          onChange={(val) => handleSelectIndustry(val as any)}
+                          options={INDUSTRY_SPEC_CATEGORIES.map((cat) => ({
+                            value: cat.id,
+                            label: t(cat.nameKey as any),
+                          }))}
+                        />
 
                       {/* Parameter Selector / Inputs */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -670,97 +689,105 @@ export const ClientNotesModal: React.FC<ClientNotesModalProps> = ({
                           />
                         )}
 
-                        <FloatingInput
-                          label={t('customParamValue')}
-                          value={newSpecValue}
-                          onChange={(e) => setNewSpecValue(e.target.value)}
-                          placeholder={
-                            selectedIndustry !== 'custom' && activePreset
-                              ? t(activePreset.placeholderKey as any)
-                              : 'e.g. Redken 09P + 09V'
-                          }
-                        />
+                        {selectedIndustry !== 'custom' && activePreset?.suggestedValues && activePreset.suggestedValues.length > 0 ? (
+                          <CustomSelect
+                            label="Value"
+                            value={newSpecValue}
+                            onChange={setNewSpecValue}
+                            placeholder="Select value..."
+                            options={activePreset.suggestedValues.map((val: string) => ({
+                              value: val,
+                              label: val,
+                            }))}
+                          />
+                        ) : (
+                          <FloatingInput
+                            label="Value"
+                            value={newSpecValue}
+                            onChange={(e) => setNewSpecValue(e.target.value)}
+                            placeholder="Value"
+                          />
+                        )}
                       </div>
 
-                      {/* Smart Recommendation Chips */}
-                      {selectedIndustry !== 'custom' && activePreset?.suggestedValues && activePreset.suggestedValues.length > 0 && (
-                        <div className="space-y-1.5 pt-1">
-                          <div className="flex items-center gap-1.5 text-[var(--text-secondary)]">
-                            <Icon regular={Sparkle24Regular} size="sm" className="w-3.5 h-3.5 text-blue-500" />
-                            <span className="text-[10px] uppercase font-bold tracking-wider">
-                              {t('smartSuggestions')}
-                            </span>
-                          </div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {activePreset.suggestedValues.map((sug, idx) => (
-                              <button
-                                key={idx}
-                                type="button"
-                                onClick={() => setNewSpecValue(sug)}
-                                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all text-left cursor-pointer border ${
-                                  newSpecValue === sug
-                                    ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                                    : 'bg-[var(--bg-primary)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-blue-500/50 hover:bg-blue-500/5'
-                                }`}
-                              >
-                                {sug}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Form Footer Actions */}
-                      <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[var(--border-subtle)]">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsAddingSpec(false);
-                            setNewSpecValue('');
-                          }}
-                          className="btn-secondary py-2 px-4 text-xs"
-                        >
-                          {t('cancel')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleAddSpec}
-                          className="btn-primary py-2 px-4 text-xs"
-                        >
-                          <Icon filled={Add24Filled} size="sm" className="w-3.5 h-3.5" />
-                          <span>{t('addCustomSpec')}</span>
-                        </button>
                       </div>
+
+                      <ActionFooter
+                        bordered
+                        secondaryLabel={t("cancel")}
+                        onSecondaryClick={() => setIsAddingSpec(false)}
+                        primaryLabel={t("addCustomSpec")}
+                        primaryDisabled={!newSpecValue.trim()}
+                        onPrimaryClick={handleAddSpec}
+                      />
                     </div>
                   )}
 
                   {customSpecs.length > 0 ? (
                     <div className="divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden bg-[var(--bg-primary)]">
-                      {customSpecs.map((spec) => (
-                        <div key={spec.id} className="p-3 flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="text-[11px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
-                              {spec.label}
-                            </p>
-                            <p className="text-xs font-semibold text-[var(--text-primary)] mt-0.5 break-words">
-                              {spec.value}
-                            </p>
-                            {spec.date && (
-                              <p className="text-[10px] text-[var(--text-secondary)] font-mono mt-0.5">
-                                Logged {spec.date}
-                              </p>
-                            )}
-                          </div>
+                      <DataTable
+                    data={customSpecs.filter((sp) => !sp.label?.startsWith("family:"))}
+                    getRowKey={(sp) => sp.id || `${sp.label}-${sp.value}`}
+                    views={['table', 'cards']}
+                    defaultView="table"
+                    searchable
+                    searchPlaceholder="Search specs..."
+                    columnVisibility
+                    filters={[
+                      {
+                        id: 'label',
+                        label: 'Spec',
+                        type: 'select',
+                        options: Array.from(
+                          new Set(
+                            customSpecs
+                              .filter((sp) => !sp.label?.startsWith('family:'))
+                              .map((sp) => sp.label)
+                              .filter(Boolean)
+                          )
+                        ),
+                      },
+                    ]}
+                    filterRow={(sp, activeFilters) =>
+                      activeFilters.every((f) => (f.id === 'label' ? sp.label === f.value : true))
+                    }
+                    className="!border-0 !shadow-none !rounded-none !bg-transparent"
+                    columns={[
+                      {
+                        key: "label",
+                        header: "Spec",
+                        sortable: true,
+                        sortValue: (sp) => sp.label,
+                        render: (sp) => (
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-accent-primary)]">
+                            {sp.label}
+                          </span>
+                        ),
+                      },
+                      {
+                        key: "value",
+                        header: "Value",
+                        render: (sp) => (
+                          <span className="text-xs font-bold text-[var(--text-primary)]">{sp.value}</span>
+                        ),
+                      },
+                      {
+                        key: "actions",
+                        header: "",
+                        align: "right",
+                        render: (sp) => (
                           <button
                             type="button"
-                            onClick={() => handleDeleteSpec(spec.id)}
-                            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors flex-shrink-0 cursor-pointer"
-                            title="Delete Spec"
+                            onClick={() => setCustomSpecs((prev) => prev.filter((item) => item.id !== sp.id))}
+                            className="p-1.5 rounded-full hover:bg-red-500/10 text-[var(--text-muted)] hover:text-red-500 transition-colors cursor-pointer"
+                            aria-label="Remove spec"
                           >
-                            <Icon filled={Delete24Filled} size="sm" className="w-3.5 h-3.5" />
+                            <Icon filled={Delete24Filled} size="xs" />
                           </button>
-                        </div>
-                      ))}
+                        ),
+                      },
+                    ]}
+                  />
                     </div>
                   ) : (
                     <EmptyState
@@ -777,86 +804,107 @@ export const ClientNotesModal: React.FC<ClientNotesModalProps> = ({
                   )}
                 </div>
 
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
-                      {t('tagsTitle')}
-                    </h4>
-                    <button
-                      type="button"
-                      onClick={() => setIsAddingTag(!isAddingTag)}
-                      className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer inline-flex items-center gap-1"
-                    >
-                      <Icon filled={Add24Filled} size="xs" />
-                      <span>{t('addCustomTag')}</span>
-                    </button>
-                  </div>
 
-                  {isAddingTag && (
-                    <div className="flex items-center gap-2 p-2 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
-                      <input
-                        type="text"
-                        value={newTagInput}
-                        onChange={(e) => setNewTagInput(e.target.value)}
-                        placeholder={t('tagPlaceholder')}
-                        className="bg-transparent text-xs font-semibold text-[var(--text-primary)] focus:outline-none w-full px-2"
-                        onKeyDown={(e) => e.key === 'Enter' && handleAddCustomTag()}
+
+                  </div>
+                )}
+
+                {specsSubTab === "tags" && (
+                <TagInput
+                  label="Client Tags"
+                  tags={tags}
+                  onChange={setTags}
+                  suggestions={clientTagPresets}
+                  placeholder="Add tag (press Enter)..."
+                />
+                )}
+
+                {specsSubTab !== "specs" && specsSubTab !== "tags" && (() => {
+                  const activeText =
+                    specsSubTab === "preferences"
+                      ? preferences
+                      : specsSubTab === "allergies"
+                      ? allergies
+                      : notes;
+                  const setActiveText =
+                    specsSubTab === "preferences"
+                      ? setPreferences
+                      : specsSubTab === "allergies"
+                      ? setAllergies
+                      : setNotes;
+                  const rows = activeText
+                    .split("\n")
+                    .map((line, idx) => ({ id: `${specsSubTab}-${idx}`, entry: line.trim(), category: specsSubTab }))
+                    .filter((r) => r.entry.length > 0);
+                  return (
+                    <div className="space-y-4">
+                      <FloatingInput
+                        label={`Add ${specsSubTab === "preferences" ? "Preference" : specsSubTab === "allergies" ? "Allergy" : "Note"}`}
+                        value=""
+                        onChange={() => {}}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            const val = (e.currentTarget as HTMLInputElement).value.trim();
+                            if (!val) return;
+                            setActiveText(activeText ? `${activeText}\n${val}` : val);
+                            (e.currentTarget as HTMLInputElement).value = "";
+                          }
+                        }}
+                        placeholder={`Type ${specsSubTab === "preferences" ? "preference" : specsSubTab === "allergies" ? "allergy" : "note"} and press Enter...`}
                       />
-                      <button
-                        type="button"
-                        onClick={handleAddCustomTag}
-                        className="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer"
-                      >
-                        {t('add')}
-                      </button>
+                      <DataTable
+                        data={rows}
+                        getRowKey={(r) => r.id}
+                        views={["table", "cards"]}
+                        defaultView="table"
+                        searchable
+                        searchPlaceholder={`Search ${specsSubTab}...`}
+                        columnVisibility
+                        filters={[
+                          {
+                            id: "category",
+                            label: "Type",
+                            type: "select",
+                            options: [specsSubTab],
+                          },
+                        ]}
+                        filterRow={(r, activeFilters) =>
+                          activeFilters.every((f) => (f.id === "category" ? r.category === f.value : true))
+                        }
+                        columns={[
+                          {
+                            key: "entry",
+                            header: specsSubTab === "preferences" ? "Preference" : specsSubTab === "allergies" ? "Allergy" : "Note",
+                            sortable: true,
+                            sortValue: (r) => r.entry,
+                            render: (r) => (
+                              <span className="text-xs font-medium text-[var(--text-primary)]">{r.entry}</span>
+                            ),
+                          },
+                          {
+                            key: "actions",
+                            header: "",
+                            align: "right",
+                            render: (r) => (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = rows.filter((item) => item.id !== r.id).map((item) => item.entry).join("\n");
+                                  setActiveText(next);
+                                }}
+                                className="p-1.5 rounded-full hover:bg-red-500/10 text-[var(--text-muted)] hover:text-red-500 transition-colors cursor-pointer"
+                                aria-label="Remove entry"
+                              >
+                                <Icon filled={Delete24Filled} size="xs" />
+                              </button>
+                            ),
+                          },
+                        ]}
+                      />
                     </div>
-                  )}
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {PRESET_TAG_KEYS.map((tagObj) => {
-                      const tagLabel = (t as any)(tagObj.key) || tagObj.defaultLabel;
-                      const isSelected = tags.includes(tagLabel) || tags.includes(tagObj.defaultLabel);
-                      return (
-                        <button
-                          key={tagObj.key}
-                          type="button"
-                          onClick={() => handleToggleTag(tagLabel)}
-                          className={`px-3 py-1 rounded-xl text-xs transition-all cursor-pointer ${
-                            isSelected
-                              ? 'bg-[var(--text-primary)] text-[var(--bg-primary)] shadow-xs font-bold border border-transparent'
-                              : 'bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--text-muted)] font-medium'
-                          }`}
-                        >
-                          {tagLabel}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <FloatingInput
-                  label={t('preferencesTitle')}
-                  type="text"
-                  value={preferences}
-                  onChange={(e) => setPreferences(e.target.value)}
-                  placeholder={t('preferencesPlaceholder')}
-                />
-
-                <FloatingInput
-                  label={t('allergiesTitle')}
-                  type="text"
-                  value={allergies}
-                  onChange={(e) => setAllergies(e.target.value)}
-                  placeholder={t('allergiesPlaceholder')}
-                />
-
-                <FloatingTextarea
-                  label={t('notes')}
-                  rows={3}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder={t('notesPlaceholder')}
-                />
+                  );
+                })()}
               </div>
             )}
 
@@ -951,7 +999,7 @@ export const ClientNotesModal: React.FC<ClientNotesModalProps> = ({
 
                       {/* After Photo Box */}
                       <div className="space-y-1.5">
-                        <span className="text-[10px] uppercase font-bold text-blue-600 dark:text-blue-400 tracking-wider">
+                        <span className="text-[10px] uppercase font-bold text-[var(--color-accent-primary)] tracking-wider">
                           {t('photoAfter')}
                         </span>
                         {afterImage ? (
@@ -997,29 +1045,19 @@ export const ClientNotesModal: React.FC<ClientNotesModalProps> = ({
                       onChange={(e) => setPhotoNotes(e.target.value)}
                     />
 
-                    <div className="flex items-center justify-end gap-2.5 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsAddingPhoto(false);
-                          setBeforeImage(null);
-                          setAfterImage(null);
-                          setPhotoTitle('');
-                          setPhotoNotes('');
-                        }}
-                        className="btn-secondary py-2 px-4 text-xs"
-                      >
-                        {t('cancel')}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleAddPhotoRecord}
-                        className="btn-primary py-2 px-4 text-xs"
-                      >
-                        <Icon filled={Camera24Filled} size="sm" className="w-3.5 h-3.5" />
-                        <span>{t('addBeforeAfterPhoto')}</span>
-                      </button>
-                    </div>
+                    <ActionFooter
+                      bordered
+                      secondaryLabel={t('cancel')}
+                      onSecondaryClick={() => {
+                        setIsAddingPhoto(false);
+                        setBeforeImage(null);
+                        setAfterImage(null);
+                        setPhotoTitle('');
+                        setPhotoNotes('');
+                      }}
+                      primaryLabel={t('addBeforeAfterPhoto')}
+                      onPrimaryClick={handleAddPhotoRecord}
+                    />
                   </div>
                 )}
 
@@ -1125,7 +1163,7 @@ export const ClientNotesModal: React.FC<ClientNotesModalProps> = ({
                     <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${
                       isKycVerifiedState
                         ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-                        : 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20'
+                        : 'bg-blue-500/10 text-[var(--color-accent-primary)] border border-blue-500/20'
                     }`}>
                       {isKycVerifiedState ? (
                         <Icon regular={ShieldCheckmark24Regular} size="md" className="text-emerald-500" />
@@ -1295,21 +1333,76 @@ export const ClientNotesModal: React.FC<ClientNotesModalProps> = ({
                   />
                 </div>
 
-                {/* Lifetime Metrics Summary Card */}
-                <div className="p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-[var(--border-subtle)] grid grid-cols-2 gap-3 text-center">
-                  <div>
-                    <p className="text-[10px] uppercase font-bold text-[var(--text-secondary)]">
-                      {t('totalCompletedVisits')}
-                    </p>
-                    <p className="text-lg font-black text-[var(--text-primary)] mt-0.5">{totalVisits}</p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] uppercase font-bold text-[var(--text-secondary)]">
-                      {t('noShowCounter')}
-                    </p>
-                    <p className={`text-lg font-black mt-0.5 ${noShowCount > 0 ? 'text-red-500' : 'text-emerald-500'}`}>
-                      {noShowCount}
-                    </p>
+                {/* Lifetime Metrics Summary */}
+                <div className="grid grid-cols-2 gap-3.5">
+                  <StatCard title={t('totalCompletedVisits')} value={totalVisits} />
+                  <StatCard title={t('noShowCounter')} value={noShowCount} />
+                </div>
+
+                {/* Family & Friends Presets */}
+                <div className="p-4 rounded-2xl bg-[var(--bg-secondary)]/50 border border-[var(--border-subtle)] space-y-3">
+                  <h4 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                    Family & Friends
+                  </h4>
+                  {customSpecs.filter((sp) => sp.label?.startsWith('family:')).length > 0 && (
+                    <div className="divide-y divide-[var(--border-subtle)]">
+                      {customSpecs
+                        .filter((sp) => sp.label?.startsWith('family:'))
+                        .map((sp) => {
+                          const rel = sp.label.slice('family:'.length) || 'Family';
+                          return (
+                            <div key={sp.id} className="py-2 flex items-center justify-between gap-2 text-xs">
+                              <div>
+                                <span className="font-bold text-[var(--text-primary)]">{sp.value}</span>
+                                <span className="ml-2 text-[11px] text-[var(--text-secondary)]">({rel})</span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setCustomSpecs((prev) => prev.filter((item) => item.id !== sp.id))}
+                                className="text-[11px] text-red-500 hover:underline cursor-pointer"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  )}
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                    <div className="flex-1">
+                      <FloatingInput
+                        label="Name"
+                        value={newFamilyName}
+                        onChange={(e) => setNewFamilyName(e.target.value)}
+                        placeholder="e.g. Alex"
+                      />
+                    </div>
+                    <div className="sm:w-36">
+                      <FloatingInput
+                        label="Relation"
+                        value={newFamilyRel}
+                        onChange={(e) => setNewFamilyRel(e.target.value)}
+                        placeholder="e.g. Spouse"
+                      />
+                    </div>
+                    <PillButton
+                      size="sm"
+                      onClick={() => {
+                        if (!newFamilyName.trim()) return;
+                        setCustomSpecs((prev) => [
+                          ...prev,
+                          {
+                            id: `fam-${Date.now()}`,
+                            label: `family:${newFamilyRel.trim() || 'Family'}`,
+                            value: newFamilyName.trim(),
+                            loggedAt: new Date().toISOString().slice(0, 10),
+                          },
+                        ]);
+                        setNewFamilyName('');
+                      }}
+                    >
+                      Add
+                    </PillButton>
                   </div>
                 </div>
               </div>
@@ -1357,35 +1450,32 @@ export const ClientNotesModal: React.FC<ClientNotesModalProps> = ({
             )}
           </div>
 
-          {/* Side-to-Side Bottom Action Banner (Grouped Actions for Editable Profile & Specs) */}
-          {(activeTab === 'specs' || activeTab === 'contact') && !isAddingSpec && (
-            <div className="w-full border-t border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 md:p-5 flex-shrink-0 z-30 flex flex-col gap-2.5">
-              <button
-                type="button"
-                disabled={isSaving}
-                onClick={handleSaveClient}
-                className="btn-primary w-full disabled:opacity-50"
-              >
-                <Icon filled={Save24Filled} size="sm" />
-                <span>{isSaving ? t('saving') : t('save')}</span>
-              </button>
+          </div>
+          </div>
 
-              {/* Grouped Secondary / Destructive Action */}
-              {activeTab === 'contact' && clientId && (
-                <button
-                  type="button"
-                  onClick={handleDeleteClient}
-                  className={`w-full py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                    confirmDelete
-                      ? 'bg-red-600 hover:bg-red-700 text-white shadow-md'
-                      : 'bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400'
-                  }`}
-                >
-                  <Icon filled={Delete24Filled} size="sm" className="w-3.5 h-3.5" />
-                  <span>{confirmDelete ? t('confirmDeleteClient') : t('deleteClientRecord')}</span>
-                </button>
-              )}
-            </div>
+          {/* ActionFooter */}
+          {(activeTab === "specs" || activeTab === "contact") && !isAddingSpec && (
+            <ActionFooter
+              bordered
+              leading={
+                activeTab === "contact" && clientId ? (
+                  <button
+                    type="button"
+                    onClick={handleDeleteClient}
+                    className="flex items-center gap-1.5 text-xs font-bold text-red-600 dark:text-red-400 hover:opacity-80 transition-opacity cursor-pointer"
+                  >
+                    <Icon filled={Delete24Filled} size="sm" />
+                    <span>{confirmDelete ? t("confirmDeleteClient") : "Delete Client"}</span>
+                  </button>
+                ) : undefined
+              }
+              secondaryLabel={t("cancel")}
+              onSecondaryClick={onClose}
+              primaryLabel={isSaving ? t("saving") : t("save")}
+              primaryLoading={isSaving}
+              onPrimaryClick={handleSaveClient}
+              className="flex-shrink-0 z-30"
+            />
           )}
         </motion.div>
       </div>

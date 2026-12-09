@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { RollingNumber } from './RollingNumber';
 
 export interface NumberStepperProps {
@@ -43,6 +43,18 @@ export const NumberStepper: React.FC<NumberStepperProps> = ({
     lg: { wrapper: 'h-13 p-1.5 rounded-2xl', btn: 'w-10 h-10 rounded-xl text-lg', text: 'text-base min-w-[4.5rem]' },
   }[size];
 
+  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState(String(value));
+
+  const commitDraft = () => {
+    const parsed = Number(draft);
+    if (!Number.isNaN(parsed)) {
+      const clamped = Math.min(max, Math.max(min, parsed));
+      onChange(clamped);
+    }
+    setIsEditing(false);
+  };
+
   return (
     <div className={`inline-flex flex-col gap-1.5 ${className}`}>
       {label && (
@@ -65,16 +77,42 @@ export const NumberStepper: React.FC<NumberStepperProps> = ({
           −
         </button>
 
-        <div className={`px-2 text-center font-mono font-extrabold text-[var(--text-primary)] ${sizeMap.text}`}>
-          <RollingNumber
-            value={value.toLocaleString()}
-            prefix={prefix}
-            suffix={suffix}
-            durationMs={420}
-            delayMs={0}
-            staggerMs={25}
+        {isEditing ? (
+          <input
+            type="number"
+            autoFocus
+            min={min}
+            max={max}
+            step={step}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commitDraft}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commitDraft();
+              if (e.key === 'Escape') setIsEditing(false);
+            }}
+            className={`w-16 px-1 text-center font-mono font-extrabold text-[var(--text-primary)] bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${sizeMap.text}`}
           />
-        </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setDraft(String(value));
+              setIsEditing(true);
+            }}
+            title="Click to type amount"
+            className={`px-2 text-center font-mono font-extrabold text-[var(--text-primary)] cursor-text ${sizeMap.text}`}
+          >
+            <RollingNumber
+              value={value.toLocaleString()}
+              prefix={prefix}
+              suffix={suffix}
+              durationMs={420}
+              delayMs={0}
+              staggerMs={25}
+            />
+          </button>
+        )}
 
         <button
           type="button"

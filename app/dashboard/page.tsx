@@ -17,8 +17,8 @@ import { PackagesModule } from '@/components/PackagesModule';
 import { MarketplaceModule } from '@/components/MarketplaceModule';
 import { AnalyticsModule } from '@/components/AnalyticsModule';
 import { SettingsModule } from '@/components/SettingsModule';
-import { BrandDAMModule } from '@/components/BrandDAMModule';
 import { OnlineBookingModule } from '@/components/OnlineBookingModule';
+import { ModuleHeader } from '@/components/primitives/ModuleHeader';
 import { FloatingDock } from '@/components/FloatingDock';
 import { BookingDrawer } from '@/components/BookingDrawer';
 import { CommandPalette } from '@/components/CommandPalette';
@@ -244,78 +244,77 @@ export default function DashboardPage() {
 
           {/* Module: Services & Pricing Menu */}
           {activeTab === 'services' && (
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className="flex-1 flex flex-col overflow-hidden">
               <ServicesModule />
             </div>
           )}
 
           {/* Module 2: Client CRM & Unified Inbox */}
           {activeTab === 'crm' && (
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className="flex-1 flex flex-col overflow-hidden">
               <ClientsModule />
             </div>
           )}
 
           {/* Module 3: POS & Omnichannel Checkout */}
           {activeTab === 'pos' && (
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className="flex-1 flex flex-col overflow-hidden">
               <POSModule />
             </div>
           )}
 
           {/* Module: Walk-in Reception Kiosk & Live Queue */}
           {activeTab === 'kiosk' && (
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className="flex-1 flex flex-col overflow-hidden">
               <WalkInKioskModule />
             </div>
           )}
 
           {/* Module 4: Team, Shifts & Payroll */}
           {activeTab === 'team' && (
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className="flex-1 flex flex-col overflow-hidden">
               <StaffModule onNavigateToCalendar={() => setActiveTab('calendar')} />
             </div>
           )}
 
           {/* Module 5: Inventory & Omnichannel Retail */}
           {activeTab === 'inventory' && (
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className="flex-1 flex flex-col overflow-hidden">
               <InventoryModule />
             </div>
           )}
 
           {/* Module 6: AI Marketing & Loyalty */}
           {activeTab === 'marketing' && (
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className="flex-1 flex flex-col overflow-hidden">
               <MarketingModule />
             </div>
           )}
 
           {/* Module 7: Packages, Memberships & Gift Cards */}
           {activeTab === 'memberships' && (
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className="flex-1 flex flex-col overflow-hidden">
               <PackagesModule />
             </div>
           )}
 
           {/* Module 8: Online Booking Engine & Marketplace API */}
           {activeTab === 'marketplace' && (
-            <div className="flex-1 overflow-y-auto p-4">
-              <MarketplaceModule />
+            <div className="flex-1 flex flex-col overflow-hidden">
+              <ModuleHeader items={[{ label: 'Marketplace' }]} />
+              <div className="flex-1 overflow-y-auto p-4">
+                <MarketplaceModule />
+              </div>
             </div>
           )}
 
           {/* Module 9: Analytics & Finance */}
           {activeTab === 'analytics' && (
-            <div className="flex-1 overflow-y-auto p-4">
-              <AnalyticsModule />
-            </div>
-          )}
-
-          {/* Module 10: Brand & DAM Asset Management */}
-          {activeTab === 'brand' && (
-            <div className="flex-1 overflow-y-auto p-4">
-              <BrandDAMModule />
+            <div className="flex-1 flex flex-col overflow-hidden">
+              <ModuleHeader items={[{ label: 'Analytics' }]} />
+              <div className="flex-1 overflow-y-auto p-4">
+                <AnalyticsModule />
+              </div>
             </div>
           )}
 
@@ -328,7 +327,7 @@ export default function DashboardPage() {
 
           {/* Module 12: Settings */}
           {activeTab === 'settings' && (
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className="flex-1 flex flex-col overflow-hidden">
               <SettingsModule />
             </div>
           )}

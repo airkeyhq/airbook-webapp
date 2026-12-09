@@ -101,6 +101,8 @@ export interface FloatingTextareaProps extends React.TextareaHTMLAttributes<HTML
   label: string;
   variant?: 'floating' | 'stacked';
   containerClassName?: string;
+  /** Highlights `{variable}` tokens inline like mention pills. */
+  highlightVariables?: boolean;
 }
 
 export const FloatingTextarea = forwardRef<HTMLTextAreaElement, FloatingTextareaProps>(
@@ -109,6 +111,7 @@ export const FloatingTextarea = forwardRef<HTMLTextAreaElement, FloatingTextarea
       label,
       variant = 'floating',
       containerClassName = '',
+      highlightVariables = false,
       className = '',
       value,
       defaultValue,
@@ -149,25 +152,50 @@ export const FloatingTextarea = forwardRef<HTMLTextAreaElement, FloatingTextarea
         >
           {label}
         </label>
-        <textarea
-          ref={ref}
-          id={textareaId}
-          aria-label={label}
-          rows={rows}
-          value={value}
-          defaultValue={defaultValue}
-          placeholder={isFloatingActive ? placeholder : ''}
-          onFocus={(e) => {
-            setIsFocused(true);
-            onFocus?.(e);
-          }}
-          onBlur={(e) => {
-            setIsFocused(false);
-            onBlur?.(e);
-          }}
-          className={`w-full bg-transparent border-0 p-0 text-xs font-bold text-[var(--text-primary)] placeholder-[var(--text-muted)]/60 focus:outline-none focus:ring-0 resize-none ${className}`}
-          {...props}
-        />
+        <div className="relative w-full">
+          {highlightVariables && (
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-0 text-xs font-bold whitespace-pre-wrap break-words text-[var(--text-primary)] ${className}`}
+            >
+              {String(value ?? defaultValue ?? '')
+                .split(/(\{[a-zA-Z0-9_]+\})/g)
+                .map((part, i) =>
+                  /^\{[a-zA-Z0-9_]+\}$/.test(part) ? (
+                    <span
+                      key={i}
+                      className="rounded-md bg-sky-500/15 text-sky-600 dark:text-sky-400"
+                    >
+                      {part}
+                    </span>
+                  ) : (
+                    <React.Fragment key={i}>{part}</React.Fragment>
+                  )
+                )}
+            </div>
+          )}
+          <textarea
+            ref={ref}
+            id={textareaId}
+            aria-label={label}
+            rows={rows}
+            value={value}
+            defaultValue={defaultValue}
+            placeholder={isFloatingActive ? placeholder : ''}
+            onFocus={(e) => {
+              setIsFocused(true);
+              onFocus?.(e);
+            }}
+            onBlur={(e) => {
+              setIsFocused(false);
+              onBlur?.(e);
+            }}
+            className={`relative z-10 w-full bg-transparent border-0 p-0 text-xs font-bold placeholder-[var(--text-muted)]/60 focus:outline-none focus:ring-0 resize-none ${
+              highlightVariables ? 'text-transparent caret-[var(--text-primary)]' : 'text-[var(--text-primary)]'
+            } ${className}`}
+            {...props}
+          />
+        </div>
       </div>
     );
   }

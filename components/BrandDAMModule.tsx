@@ -703,24 +703,8 @@ export const BrandDAMModule: React.FC<BrandDAMModuleProps> = ({ initialTab = 'id
 
   return (
     <div className="w-full max-w-7xl mx-auto space-y-8 p-4 sm:p-8">
-      {/* Top Header & Breadcrumb */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-[var(--border-subtle)]">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
-            <Link href="/dashboard" className="hover:text-blue-500 flex items-center gap-1 transition-colors">
-              <Icon filled={ArrowLeft24Filled} size="sm" className="w-3.5 h-3.5" /> {t('dashboard')}
-            </Link>
-            <span>/</span>
-            <span>{t('brandStudioTitle')}</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[var(--text-primary)] flex items-center gap-3">
-            <Logo variant="3d" size={36} />
-            {t('brandStudioTitle')}
-          </h1>
-          <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-2xl">
-            {t('brandStudioDesc')}
-          </p>
-        </div>
+      {/* Global Action Buttons */}
+      <div className="flex items-center justify-end gap-4">
 
         {/* Global Action Buttons */}
         <div className="flex items-center gap-3 flex-shrink-0">
