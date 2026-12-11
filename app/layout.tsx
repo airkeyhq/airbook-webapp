@@ -36,13 +36,13 @@ export const metadata: Metadata = {
     locale: 'en_US',
     url: 'https://getairbook.com',
     siteName: 'AirBook',
-    title: 'AirBook — The Frictionless Workspace for Independent Pros',
-    description: 'Modern booking & scheduling infrastructure with 24/7 online calendar, instant Tap-to-Pay checkout, automated reminders, and client CRM records.',
+    title: 'AirBook — Booking for Salons, Spas & Independent Pros',
+    description: 'Online booking, payments, and client records for beauty and wellness studios.',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'AirBook — The Frictionless Workspace for Independent Pros',
-    description: 'Modern booking & scheduling infrastructure with 24/7 online calendar, instant Tap-to-Pay checkout, automated reminders, and client CRM records.',
+    title: 'AirBook — Booking for Salons, Spas & Independent Pros',
+    description: 'Online booking, payments, and client records for beauty and wellness studios.',
   },
 };
 
