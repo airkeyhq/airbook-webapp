@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from '@/lib/i18n/useTranslation';
+import { translations } from '@/lib/i18n/translations';
 import { useAirBookStore } from '@/lib/store';
 import { useToast } from '@/components/Toast';
 import { EmptyState } from '@/components/EmptyState';
@@ -58,7 +59,8 @@ export interface ClientItem {
 }
 
 export const ClientsModule: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const specLabels = translations[language];
   const { addToast } = useToast();
   const [clients, setClients] = useState<ClientItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,6 +101,9 @@ export const ClientsModule: React.FC = () => {
         totalSpentCents: 105000,
         tags: ['VIP', 'Regular'],
         notes: 'Prefers quiet morning sessions and precision cuts.',
+        customSpecs: [
+          { id: 'mikael-fade', label: specLabels.specBarberFade, value: '#0.5 → #2' },
+        ],
         isKycVerified: true,
       },
       {
@@ -110,6 +115,9 @@ export const ClientsModule: React.FC = () => {
         totalSpentCents: 176000,
         tags: ['VIP', 'Spa Member'],
         notes: 'Consultation for wellness glow and HydraFacial.',
+        customSpecs: [
+          { id: 'agnes-treatment', label: specLabels.specSpaTreatment, value: 'HydraFacial Deluxe · 45 min' },
+        ],
         isKycVerified: true,
       },
       {
@@ -121,6 +129,10 @@ export const ClientsModule: React.FC = () => {
         totalSpentCents: 96000,
         tags: ['Regular'],
         notes: 'Focus on skin hydration and recovery therapy.',
+        customSpecs: [
+          { id: 'ivo-treatment', label: specLabels.specSpaTreatment, value: 'HydraFacial Signature · 30 min' },
+          { id: 'ivo-skin', label: specLabels.specSpaSkinType, value: 'III' },
+        ],
         isKycVerified: true,
       },
       {
@@ -143,13 +155,19 @@ export const ClientsModule: React.FC = () => {
         totalSpentCents: 42000,
         tags: ['Regular'],
         notes: 'Balayage & precision styling.',
+        customSpecs: [
+          { id: 'sarah-formula', label: specLabels.specHairFormula, value: 'Redken Shades EQ 09P + 09V (1:1)' },
+          { id: 'sarah-developer', label: specLabels.specHairDeveloper, value: 'Shades EQ Processing Solution (1:1)' },
+          { id: 'sarah-processing', label: specLabels.specHairProcessing, value: '20 min' },
+        ],
         isKycVerified: true,
       },
     ],
-    []
+    [specLabels]
   );
 
   const fetchClients = async () => {
+    if (isDemoMode) return;
     try {
       setLoading(true);
       const url = workspaceId ? `/api/clients?workspaceId=${encodeURIComponent(workspaceId)}` : '/api/clients';

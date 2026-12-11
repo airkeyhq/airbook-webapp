@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from '@/lib/i18n/useTranslation';
+import { useAirBookStore } from '@/lib/store';
 import { useToast } from '@/components/Toast';
 import { FloatingInput } from '@/components/FloatingInput';
 import { Icon } from '@/components/primitives/Icon';
@@ -38,6 +39,7 @@ export const POSTerminalModal: React.FC<POSTerminalModalProps> = ({
   onPaymentCollected,
 }) => {
   const { t } = useTranslation();
+  const isDemoMode = useAirBookStore((state) => state.isDemoMode);
   const { addToast } = useToast();
 
   const [readers, setReaders] = useState<any[]>([]);
@@ -185,10 +187,9 @@ export const POSTerminalModal: React.FC<POSTerminalModalProps> = ({
       footer={dialogFooter}
     >
       <div className="space-y-5">
-        {/* Demo Mode Notice */}
-        {isDemo && (
+        {isDemo && !isDemoMode && (
           <Alert variant="warning">
-            Demo Mode — Simulated readers shown. Complete Stripe Connect onboarding and pair a physical reader to accept live in-person payments.
+            Simulated readers shown. Complete Stripe Connect onboarding and pair a physical reader to accept live in-person payments.
           </Alert>
         )}
 

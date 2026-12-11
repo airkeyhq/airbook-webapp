@@ -10,7 +10,7 @@ import { Heart24Filled, Mail24Regular, News24Regular, CheckmarkCircle24Regular }
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { CurrencySelector } from '@/components/CurrencySelector';
 
-export const MarketingFooter: React.FC = () => {
+export const MarketingFooter: React.FC<{ pricingHref?: string }> = ({ pricingHref = '/hp2#pricing' }) => {
   const { t, language } = useTranslation();
   const { data: session } = useSession();
   const [dispatchEmail, setDispatchEmail] = useState('');
@@ -130,10 +130,10 @@ export const MarketingFooter: React.FC = () => {
               {t('navProductsHeader')}
             </p>
             <ul className="space-y-2">
-              <li><Link href="/product/scheduling" className="hover:text-[var(--text-primary)] transition-colors">{t('navOnlineBookingTitle')}</Link></li>
-              <li><Link href="/product/team-schedules" className="hover:text-[var(--text-primary)] transition-colors">{t('navTeamSchedulesTitle')}</Link></li>
-              <li><Link href="/product/client-notes" className="hover:text-[var(--text-primary)] transition-colors">{t('navClientNotesTitle')}</Link></li>
-              <li><Link href="/product/payments" className="hover:text-[var(--text-primary)] transition-colors">{t('navTapToPayTitle')}</Link></li>
+              <li><Link href="/hp2/product/scheduling" className="hover:text-[var(--text-primary)] transition-colors">{t('navOnlineBookingTitle')}</Link></li>
+              <li><Link href="/hp2/product/team-schedules" className="hover:text-[var(--text-primary)] transition-colors">{t('navTeamSchedulesTitle')}</Link></li>
+              <li><Link href="/hp2/product/client-notes" className="hover:text-[var(--text-primary)] transition-colors">{t('navClientNotesTitle')}</Link></li>
+              <li><Link href="/hp2/product/payments" className="hover:text-[var(--text-primary)] transition-colors">{t('navTapToPayTitle')}</Link></li>
             </ul>
           </div>
 
@@ -143,19 +143,19 @@ export const MarketingFooter: React.FC = () => {
               {t('navPlatformHeader')}
             </p>
             <ul className="space-y-2">
-              <li><Link href="/platform/integrations" className="hover:text-[var(--text-primary)] transition-colors">{t('navIntegrations')}</Link></li>
-              <li><Link href="/platform/reminders" className="hover:text-[var(--text-primary)] transition-colors">{t('navSmsReminders')}</Link></li>
-              <li><Link href="/platform/deposit-protection" className="hover:text-[var(--text-primary)] transition-colors">{t('navDepositSecurity')}</Link></li>
+              <li><Link href="/hp2/platform/integrations" className="hover:text-[var(--text-primary)] transition-colors">{t('navIntegrations')}</Link></li>
+              <li><Link href="/hp2/platform/reminders" className="hover:text-[var(--text-primary)] transition-colors">{t('navSmsReminders')}</Link></li>
+              <li><Link href="/hp2/platform/deposit-protection" className="hover:text-[var(--text-primary)] transition-colors">{t('navDepositSecurity')}</Link></li>
               <li>
                 <Link href="/founding" className="hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors">
                   <span>{t('foundingNav')}</span>
                   <span className="px-1.5 py-0.2 rounded-full bg-[#2BB5FF]/15 text-[#0284C7] dark:text-[#2BB5FF] text-[9px] font-black">2M FREE</span>
                 </Link>
               </li>
-              <li><Link href="/blog" className="hover:text-[var(--text-primary)] transition-colors">{t('blog')}</Link></li>
-              <li><Link href="/help" className="hover:text-[var(--text-primary)] transition-colors">{t('navHelpCenterTitle')}</Link></li>
+              <li><Link href="/hp2/blog" className="hover:text-[var(--text-primary)] transition-colors">{t('blog')}</Link></li>
+              <li><Link href="/hp2/help" className="hover:text-[var(--text-primary)] transition-colors">{t('navHelpCenterTitle')}</Link></li>
               <li>
-                <Link href="/changelog" className="hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors">
+                <Link href="/hp2/changelog" className="hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors">
                   <span>{t('navChangelog')}</span>
                   <span className="px-1.5 py-0.2 rounded-full bg-[#2BB5FF]/15 text-[#0284C7] text-[9px] font-black">v2.0</span>
                 </Link>
@@ -169,12 +169,12 @@ export const MarketingFooter: React.FC = () => {
               {t('solutionsNav')}
             </p>
             <ul className="space-y-2">
-              <li><Link href="/for/salons" className="hover:text-[var(--text-primary)] transition-colors">{t('tabHair')}</Link></li>
-              <li><Link href="/for/barbers" className="hover:text-[var(--text-primary)] transition-colors">{t('tabBarber')}</Link></li>
-              <li><Link href="/for/spas" className="hover:text-[var(--text-primary)] transition-colors">{t('tabMedspa')}</Link></li>
-              <li><Link href="/for/nails" className="hover:text-[var(--text-primary)] transition-colors">{t('tabNails')}</Link></li>
-              <li><Link href="/for/tattoo" className="hover:text-[var(--text-primary)] transition-colors">{t('tabTattoo')}</Link></li>
-              <li><Link href="/for/pet-groomers" className="hover:text-[var(--text-primary)] transition-colors">{t('tabPetGrooming')}</Link></li>
+              <li><Link href="/hp2/for/salons" className="hover:text-[var(--text-primary)] transition-colors">{t('tabHair')}</Link></li>
+              <li><Link href="/hp2/for/barbers" className="hover:text-[var(--text-primary)] transition-colors">{t('tabBarber')}</Link></li>
+              <li><Link href="/hp2/for/spas" className="hover:text-[var(--text-primary)] transition-colors">{t('tabMedspa')}</Link></li>
+              <li><Link href="/hp2/for/nails" className="hover:text-[var(--text-primary)] transition-colors">{t('tabNails')}</Link></li>
+              <li><Link href="/hp2/for/tattoo" className="hover:text-[var(--text-primary)] transition-colors">{t('tabTattoo')}</Link></li>
+              <li><Link href="/hp2/for/pet-groomers" className="hover:text-[var(--text-primary)] transition-colors">{t('tabPetGrooming')}</Link></li>
             </ul>
           </div>
 
@@ -187,7 +187,7 @@ export const MarketingFooter: React.FC = () => {
               <li><Link href="/login" className="hover:text-[var(--text-primary)] transition-colors">{t('signIn')}</Link></li>
               <li><Link href="/dashboard" className="hover:text-[var(--text-primary)] transition-colors">{t('openDashboard')}</Link></li>
               <li><Link href={session?.user ? '/book/aurelia-studio' : `/onboarding?redirect=${encodeURIComponent('/book/aurelia-studio')}&reason=demo_storefront`} className="hover:text-[var(--text-primary)] transition-colors">{t('seeLiveDemo')}</Link></li>
-              <li><Link href="/#pricing" className="hover:text-[var(--text-primary)] transition-colors">{t('pricingNav')}</Link></li>
+              <li><Link href={pricingHref} className="hover:text-[var(--text-primary)] transition-colors">{t('pricingNav')}</Link></li>
             </ul>
           </div>
         </div>

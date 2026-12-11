@@ -6,6 +6,7 @@ import { Icon } from '@/components/primitives/Icon';
 import { Card } from '@/components/primitives/Card';
 import { Badge } from '@/components/primitives/Badge';
 import { ToggleGroup } from '@/components/primitives/ToggleGroup';
+import { AnalyticsCharts } from '@/components/AnalyticsCharts';
 import { StatCard } from '@/components/StatCard';
 import { EmptyState } from '@/components/EmptyState';
 import {
@@ -61,11 +62,12 @@ interface ExpenseItem {
 type DateRangeKey = '7d' | '30d' | '90d' | 'all';
 
 export const AnalyticsModule: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { addToast } = useToast();
   const workspaceId = useAirBookStore((s) => s.workspaceId);
   const checkoutNonce = useAirBookStore((s) => s.checkoutNonce);
   const bumpCheckoutNonce = useAirBookStore((s) => s.bumpCheckoutNonce);
+  const isDemoMode = useAirBookStore((s) => s.isDemoMode);
   const [range, setRange] = useState<DateRangeKey>('30d');
   const [activeTab, setActiveTab] = useState<'revenue' | 'payroll' | 'expenses'>('revenue');
   const [data, setData] = useState<AnalyticsData | null>(null);
@@ -79,6 +81,47 @@ export const AnalyticsModule: React.FC = () => {
 
   useEffect(() => {
     async function fetchAnalytics() {
+      if (isDemoMode) {
+        const history = [680, 920, 840, 1150, 1340, 1620, 1480, 790, 1040, 1290, 1410, 1780, 1950, 1640];
+        const days = range === '7d' ? 7 : range === '30d' ? 30 : range === '90d' ? 90 : 120;
+        const dailyRevenue: DailyRevenuePoint[] = Array.from({ length: days }, (_, index) => {
+          const date = new Date();
+          const daysAgo = days - index - 1;
+          date.setUTCDate(date.getUTCDate() - daysAgo);
+          const revenue = history[history.length - 1 - (daysAgo % history.length)];
+          return { date: date.toISOString().slice(0, 10), revenue, count: Math.round(revenue / 95) };
+        });
+        const totalRevenue = dailyRevenue.reduce((sum, point) => sum + point.revenue, 0);
+        const paidInvoicesCount = dailyRevenue.reduce((sum, point) => sum + point.count, 0);
+        const staffPayroll = [
+          { staffId: 'demo-s1', staffName: 'Ivo', role: 'Master Stylist', share: 0.47, commissionPercent: 50 },
+          { staffId: 'demo-s2', staffName: 'Dennis', role: 'Aesthetic Specialist', share: 0.35, commissionPercent: 45 },
+          { staffId: 'demo-s3', staffName: 'Elena', role: 'Colorist', share: 0.18, commissionPercent: 45 },
+        ].map(({ share, ...row }) => ({
+          ...row,
+          appointmentsCount: Math.round(paidInvoicesCount * share),
+          grossRevenue: totalRevenue * share,
+          payoutOwed: totalRevenue * share * row.commissionPercent / 100,
+        }));
+        setData({
+          totalRevenue,
+          paidInvoicesCount,
+          totalAppointments: Math.round(paidInvoicesCount * 1.12),
+          totalClients: 142,
+          totalExpenses: 3420,
+          netProfit: totalRevenue - 3420,
+          dailyRevenue,
+          staffPayroll,
+        });
+        setExpensesList([
+          { id: 'demo-exp-1', category: 'supplies', amountCents: 124000, description: 'Olaplex & Color Studio Restock', dateStr: '2026-12-06' },
+          { id: 'demo-exp-2', category: 'rent', amountCents: 185000, description: 'Studio Suite Monthly Lease', dateStr: '2026-12-01' },
+          { id: 'demo-exp-3', category: 'marketing', amountCents: 33000, description: 'Instagram Local Boost', dateStr: '2026-12-03' },
+        ]);
+        setLoading(false);
+        return;
+      }
+
       try {
         setLoading(true);
         const params = new URLSearchParams({ range });
@@ -105,7 +148,7 @@ export const AnalyticsModule: React.FC = () => {
       }
     }
     fetchAnalytics();
-  }, [workspaceId, checkoutNonce, range]);
+  }, [workspaceId, checkoutNonce, range, isDemoMode]);
 
   const handleAddExpense = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -158,7 +201,6 @@ export const AnalyticsModule: React.FC = () => {
   const apts = data ? data.totalAppointments : 0;
   const clientsCount = data ? data.totalClients : 0;
   const dailySeries = data?.dailyRevenue || [];
-  const maxDailyRev = Math.max(1, ...dailySeries.map((d) => d.revenue));
   const payrollRows = data?.staffPayroll || [];
 
   const handleExportPayrollCsv = () => {
@@ -271,54 +313,21 @@ export const AnalyticsModule: React.FC = () => {
               ]}
             />
 
-            {/* TAB 1: Daily Revenue Trend Chart */}
             {activeTab === 'revenue' && (
-              <Card
-                variant="envelope"
-            trayHeader={
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Icon regular={DataTrending24Regular} size="sm" tone="secondary" />
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-                    {t('revenueTrendTitle')}
-                  </h3>
-                </div>
-                <Badge variant="subtle" size="xs" className="font-mono">
-                  {dailySeries.length}d
-                </Badge>
-              </div>
-            }
-            innerClassName="p-5 space-y-4"
-          >
-            {dailySeries.length === 0 ? (
-              <EmptyState
-                icon={DataTrending24Regular}
-                title={t('noRevenueDataRange')}
-                className="!min-h-[160px] !p-6 !border-0 !bg-transparent"
+              <AnalyticsCharts
+                daily={dailySeries}
+                specialists={payrollRows}
+                language={language}
+                labels={{
+                  revenue: t('revenueTrendTitle'),
+                  checkouts: t('analyticsInvoiceVolume'),
+                  specialistRevenue: t('analyticsSpecialistRevenue'),
+                  specialistShare: t('analyticsSpecialistShare'),
+                  revenueMix: t('analyticsRevenueMix'),
+                  overview: t('analyticsRevenueOverview'),
+                  empty: t('noRevenueDataRange'),
+                }}
               />
-            ) : (
-              <div className="flex items-end gap-1.5 h-36 pt-4 overflow-x-auto">
-                {dailySeries.map((pt) => {
-                  const pct = Math.max(8, Math.round((pt.revenue / maxDailyRev) * 100));
-                  return (
-                    <div
-                      key={pt.date}
-                      title={`${pt.date}: $${pt.revenue.toFixed(2)} (${pt.count})`}
-                      className="flex-1 min-w-[18px] h-full flex flex-col items-center justify-end gap-1.5 group"
-                    >
-                      <div
-                        className="w-full rounded-t-lg bg-[#2BB5FF]/80 group-hover:bg-[#2BB5FF] transition-colors"
-                        style={{ height: `${pct}%` }}
-                      />
-                      <span className="text-[9px] font-mono text-[var(--text-muted)] truncate max-w-full">
-                        {pt.date.slice(5)}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </Card>
             )}
 
             {/* TAB 2: Staff Commission & Payroll Breakdown */}

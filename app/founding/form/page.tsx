@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { FoundingApplicationProgress, FOUNDING_LAST_STEP, type FoundingFormStep } from '@/components/FoundingApplicationProgress';
 import Link from 'next/link';
-import { Logo } from '@/components/Logo';
+import LegalMarketingLayout from '@/app/(marketing)/LegalMarketingLayout';
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { FloatingInput, FloatingTextarea } from '@/components/FloatingInput';
 import { CustomSelect, SelectOption } from '@/components/CustomSelect';
@@ -27,13 +28,13 @@ import {
   Dismiss24Filled,
 } from '@fluentui/react-icons';
 
-type FormStep = 1 | 2 | 3;
+
 
 export default function FoundingFormPage() {
   const { t, language, countryCode, getLocalizedCountry } = useTranslation();
 
   // Step state
-  const [currentStep, setCurrentStep] = useState<FormStep>(1);
+  const [currentStep, setCurrentStep] = useState<FoundingFormStep>(1);
   const [direction, setDirection] = useState<number>(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -46,7 +47,13 @@ export default function FoundingFormPage() {
   const [city, setCity] = useState('');
   const [instagramUrl, setInstagramUrl] = useState('');
   const [websiteUrl, setWebsiteUrl] = useState('');
-  const [businessType, setBusinessType] = useState('hair_salon');
+  const [businessType, setBusinessType] = useState('');
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('interest') === 'medspa') {
+      setBusinessType((current) => current || 'medspa');
+    }
+  }, []);
   const [staffCount, setStaffCount] = useState('1');
   const [monthlyAppts, setMonthlyAppts] = useState('50-150');
   const [currentSoftware, setCurrentSoftware] = useState('pen_paper');
@@ -66,7 +73,7 @@ export default function FoundingFormPage() {
     { value: 'hair_salon', label: t('foundingOptHair') },
     { value: 'barbershop', label: t('foundingOptBarber') },
     { value: 'spa_wellness', label: t('foundingOptSpa') },
-    { value: 'medspa', label: t('foundingOptMedspa') },
+    { value: 'medspa', label: t('pricingMedspaTrack') },
     { value: 'nails', label: t('foundingOptNails') },
     { value: 'other', label: t('foundingOptOther') },
   ];
@@ -87,13 +94,17 @@ export default function FoundingFormPage() {
     { value: 'monthly', label: t('foundingFreqMonthly') },
   ];
 
-  const validateStep1 = () => {
-    if (!fullName.trim() || !email.trim() || !phone.trim() || !salonName.trim() || !city.trim()) {
+  const validateCurrentStep = () => {
+    const missingRequiredField =
+      (currentStep === 1 && (!businessType || !fullName.trim())) ||
+      (currentStep === 2 && (!email.trim() || !phone.trim())) ||
+      (currentStep === 3 && (!salonName.trim() || !city.trim())) ||
+      (currentStep === 5 && !staffCount);
+    if (missingRequiredField) {
       setErrorMessage(t('foundingErrRequired'));
       return false;
     }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email.trim())) {
+    if (currentStep === 2 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setErrorMessage(t('foundingErrEmail'));
       return false;
     }
@@ -101,32 +112,22 @@ export default function FoundingFormPage() {
     return true;
   };
 
-  const validateStep2 = () => {
-    if (!businessType || !staffCount) {
-      setErrorMessage(t('foundingErrRequired'));
-      return false;
-    }
-    setErrorMessage(null);
-    return true;
-  };
-
   const handleNext = () => {
-    if (currentStep === 1 && !validateStep1()) return;
-    if (currentStep === 2 && !validateStep2()) return;
+    if (!validateCurrentStep()) return;
 
     setDirection(1);
-    setCurrentStep((prev) => (prev < 3 ? ((prev + 1) as FormStep) : prev));
+    setCurrentStep((prev) => (prev < FOUNDING_LAST_STEP ? ((prev + 1) as FoundingFormStep) : prev));
   };
 
   const handleBack = () => {
     setDirection(-1);
     setErrorMessage(null);
-    setCurrentStep((prev) => (prev > 1 ? ((prev - 1) as FormStep) : prev));
+    setCurrentStep((prev) => (prev > 1 ? ((prev - 1) as FoundingFormStep) : prev));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (currentStep !== 3) return;
+    if (currentStep !== FOUNDING_LAST_STEP) return;
 
     try {
       setIsSubmitting(true);
@@ -189,77 +190,33 @@ export default function FoundingFormPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-secondary)]/50 text-[var(--text-primary)] flex flex-col justify-between selection:bg-[#2BB5FF]/30">
-      {/* Minimal Focused Header */}
-      <header className="w-full border-b border-[var(--border-subtle)] bg-[var(--bg-primary)] py-4 px-4 sm:px-8">
-        <div className="max-w-4xl mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2">
-              <Logo size={28} showText animated />
-            </Link>
-            <span className="text-[var(--border-subtle)] font-light hidden sm:inline">|</span>
-            <Link
-              href="/founding"
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#2BB5FF]/10 text-[#0284C7] dark:text-[#2BB5FF] text-[11px] font-black uppercase tracking-wider hover:bg-[#2BB5FF]/20 transition-colors"
-            >
-              <span>{t('foundingNav')}</span>
-              <span className="text-[10px] opacity-70">· 2M Free</span>
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <LanguageSelector direction="down" format="code" size="sm" />
-            <Link
-              href="/founding"
-              className="text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-            >
-              {t('foundingCtaExplore')}
-            </Link>
-          </div>
+    <LegalMarketingLayout>
+      <div className="mx-auto max-w-2xl">
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <Link href="/founding" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#555555] hover:text-[#111111]">
+            <ArrowLeft24Filled className="size-4" aria-hidden="true" />
+            {t('foundingNav')}
+          </Link>
+          <LanguageSelector direction="down" format="code" size="sm" />
         </div>
-      </header>
-
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-2xl w-full mx-auto p-4 sm:p-8 flex flex-col justify-center my-6">
-        <div className="rounded-[32px] bg-[var(--bg-primary)] border border-[var(--border-subtle)] shadow-2xl p-6 sm:p-10 relative overflow-hidden">
-          {/* Subtle Ambient glow */}
-          <div className="absolute -top-24 -right-24 w-48 h-48 bg-[#2BB5FF]/10 rounded-full blur-2xl pointer-events-none" />
-
+        <div className="rounded-[28px] border border-[var(--border-subtle)] bg-white p-5 sm:p-10">
           {!submittedData ? (
             <div className="space-y-6">
               {/* Form Title & Stepper */}
-              <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#2BB5FF]/10 text-[#2BB5FF] text-[10px] font-black uppercase tracking-wider">
+              <div className="space-y-3">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F1EFEA] text-[#444444] text-xs font-semibold">
                   <Icon regular={ClipboardCheckmark24Regular} size="sm" className="w-3.5 h-3.5" />
                   <span>{t('foundingFormTitle')}</span>
                 </div>
-                <h1 className="text-xl sm:text-2xl font-black text-[var(--text-primary)] tracking-tight">
+                <h1 className="text-[32px] font-medium leading-[1.1] tracking-[-0.03em] sm:text-[42px]">
                   {t('foundingHeroTitle')}
                 </h1>
-                <p className="text-xs text-[var(--text-secondary)] font-medium">
+                <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
                   {t('foundingFormSubtitle')}
                 </p>
               </div>
 
-              {/* Progress Indicators */}
-              <div className="flex items-center gap-2 pt-2">
-                {[1, 2, 3].map((s) => (
-                  <div key={s} className="flex-1 space-y-1">
-                    <div
-                      className={`h-1.5 rounded-full transition-all duration-300 ${
-                        currentStep >= s ? 'bg-[#2BB5FF]' : 'bg-[var(--border-subtle)]'
-                      }`}
-                    />
-                    <span className="text-[10px] font-bold text-[var(--text-muted)] block truncate">
-                      {s === 1
-                        ? t('foundingFormStep1')
-                        : s === 2
-                        ? t('foundingFormStep2')
-                        : t('foundingFormStep3')}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <FoundingApplicationProgress step={currentStep} translate={t} />
 
               {/* Error Alert */}
               {errorMessage && (
@@ -294,6 +251,13 @@ export default function FoundingFormPage() {
                       transition={{ duration: 0.15 }}
                       className="space-y-3.5"
                     >
+                      <CustomSelect
+                        label={t('foundingFormBusinessType')}
+                        options={businessTypeOptions}
+                        value={businessType}
+                        placeholder={t('foundingFormBusinessType')}
+                        onChange={setBusinessType}
+                      />
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                         <FloatingInput
                           label={t('foundingFormFullName')}
@@ -302,6 +266,22 @@ export default function FoundingFormPage() {
                           icon={<Icon regular={Person24Regular} size="sm" />}
                           required
                         />
+                      </div>
+                    </motion.div>
+                  )}
+
+                  {currentStep === 2 && (
+                    <motion.div
+                      key="form-step-2"
+                      custom={direction}
+                      variants={stepVariants}
+                      initial="enter"
+                      animate="center"
+                      exit="exit"
+                      transition={{ duration: 0.15 }}
+                      className="space-y-3.5"
+                    >
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                         <FloatingInput
                           label={t('foundingFormEmail')}
                           type="email"
@@ -310,9 +290,7 @@ export default function FoundingFormPage() {
                           icon={<Icon regular={Mail24Regular} size="sm" />}
                           required
                         />
-                      </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                         <FloatingInput
                           label={t('foundingFormPhone')}
                           value={phone}
@@ -321,6 +299,22 @@ export default function FoundingFormPage() {
                           placeholder="+52 55 1234 5678"
                           required
                         />
+                      </div>
+                    </motion.div>
+                  )}
+
+                  {currentStep === 3 && (
+                    <motion.div
+                      key="form-step-3"
+                      custom={direction}
+                      variants={stepVariants}
+                      initial="enter"
+                      animate="center"
+                      exit="exit"
+                      transition={{ duration: 0.15 }}
+                      className="space-y-3.5"
+                    >
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                         <FloatingInput
                           label={t('foundingFormSalonName')}
                           value={salonName}
@@ -328,17 +322,29 @@ export default function FoundingFormPage() {
                           icon={<Icon regular={Building24Regular} size="sm" />}
                           required
                         />
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                         <FloatingInput
                           label={t('foundingFormCity')}
                           value={city}
                           onChange={(e) => setCity(e.target.value)}
                           icon={<Icon regular={Location24Regular} size="sm" />}
-                          containerClassName="md:col-span-1"
                           required
                         />
+                      </div>
+                    </motion.div>
+                  )}
+
+                  {currentStep === 4 && (
+                    <motion.div
+                      key="form-step-4"
+                      custom={direction}
+                      variants={stepVariants}
+                      initial="enter"
+                      animate="center"
+                      exit="exit"
+                      transition={{ duration: 0.15 }}
+                      className="space-y-3.5"
+                    >
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                         <FloatingInput
                           label={t('foundingFormInstagram')}
                           value={instagramUrl}
@@ -357,10 +363,9 @@ export default function FoundingFormPage() {
                     </motion.div>
                   )}
 
-                  {/* STEP 2: OPERATIONS & VOLUME */}
-                  {currentStep === 2 && (
+                  {currentStep === 5 && (
                     <motion.div
-                      key="form-step-2"
+                      key="form-step-5"
                       custom={direction}
                       variants={stepVariants}
                       initial="enter"
@@ -370,12 +375,6 @@ export default function FoundingFormPage() {
                       className="space-y-3.5"
                     >
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                        <CustomSelect
-                          label={t('foundingFormBusinessType')}
-                          options={businessTypeOptions}
-                          value={businessType}
-                          onChange={setBusinessType}
-                        />
                         <FloatingInput
                           label={t('foundingFormStaffCount')}
                           type="number"
@@ -409,10 +408,9 @@ export default function FoundingFormPage() {
                     </motion.div>
                   )}
 
-                  {/* STEP 3: GOALS & COMMITMENT */}
-                  {currentStep === 3 && (
+                  {currentStep === 6 && (
                     <motion.div
-                      key="form-step-3"
+                      key="form-step-6"
                       custom={direction}
                       variants={stepVariants}
                       initial="enter"
@@ -452,7 +450,7 @@ export default function FoundingFormPage() {
                     <button
                       type="button"
                       onClick={handleBack}
-                      className="btn-secondary h-11 px-5 rounded-2xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                      className="btn-secondary !h-11 !px-5 !rounded-full text-sm font-bold flex items-center gap-1.5 cursor-pointer"
                     >
                       <Icon filled={ArrowLeft24Filled} size="sm" className="w-3.5 h-3.5" />
                       <span>{t('foundingFormBack')}</span>
@@ -461,11 +459,11 @@ export default function FoundingFormPage() {
                     <div />
                   )}
 
-                  {currentStep < 3 ? (
+                  {currentStep < FOUNDING_LAST_STEP ? (
                     <button
                       type="button"
                       onClick={handleNext}
-                      className="btn-primary h-11 px-6 rounded-2xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-md"
+                      className="btn-primary !h-11 !px-6 !rounded-full text-sm font-bold flex items-center gap-1.5 cursor-pointer shadow-md"
                     >
                       <span>{t('foundingFormNext')}</span>
                       <Icon filled={ArrowRight24Filled} size="sm" className="w-3.5 h-3.5" />
@@ -474,7 +472,7 @@ export default function FoundingFormPage() {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="btn-primary h-11 px-6 rounded-2xl text-xs font-bold flex items-center gap-2 cursor-pointer shadow-md disabled:opacity-50"
+                      className="btn-primary !h-11 !px-6 !rounded-full text-sm font-bold flex items-center gap-2 cursor-pointer shadow-md disabled:opacity-50"
                     >
                       {isSubmitting ? (
                         <span>{t('foundingFormSubmitting')}</span>
@@ -499,11 +497,11 @@ export default function FoundingFormPage() {
               {/* Header Badge */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-2xl bg-[#2BB5FF]/10 text-[#075985] flex items-center justify-center">
                     <Icon regular={CheckmarkCircle24Regular} size="lg" />
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-black tracking-wider text-emerald-600 dark:text-emerald-400">
+                    <span className="text-[10px] uppercase font-black tracking-wider text-[#075985]">
                       {t('foundingSuccessBadge')}
                     </span>
                     <h3 className="text-lg font-black text-[var(--text-primary)]">
@@ -563,13 +561,13 @@ export default function FoundingFormPage() {
               <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
                 <Link
                   href="/"
-                  className="btn-secondary w-full sm:w-auto h-11 px-6 rounded-2xl text-xs font-bold flex items-center justify-center gap-2"
+                  className="btn-secondary w-full sm:w-auto !h-11 !px-6 !rounded-full text-sm font-bold flex items-center justify-center gap-2"
                 >
                   <span>{t('foundingSuccessActionHome')}</span>
                 </Link>
                 <Link
                   href="/dashboard"
-                  className="btn-primary w-full sm:w-auto h-11 px-6 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 shadow-md"
+                  className="btn-primary w-full sm:w-auto !h-11 !px-6 !rounded-full text-sm font-bold flex items-center justify-center gap-2 shadow-md"
                 >
                   <span>{t('operatorApp')}</span>
                   <Icon filled={ArrowRight24Filled} size="sm" className="w-3.5 h-3.5" />
@@ -578,12 +576,7 @@ export default function FoundingFormPage() {
             </motion.div>
           )}
         </div>
-      </main>
-
-      {/* Footer */}
-      <footer className="w-full border-t border-[var(--border-subtle)] bg-[var(--bg-primary)] py-4 text-center text-xs text-[var(--text-muted)]">
-        <p>© {new Date().getFullYear()} AirBook · {t('passwordlessSecurityNotice')}</p>
-      </footer>
-    </div>
+      </div>
+    </LegalMarketingLayout>
   );
 }

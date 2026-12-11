@@ -3,10 +3,11 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
-import { Logo } from '@/components/Logo';
+import LegalMarketingLayout from '@/app/(marketing)/LegalMarketingLayout';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { signIn } from '@/lib/auth-client';
 import { useTranslation } from '@/lib/i18n/useTranslation';
+import { isLoopbackHost } from '@/lib/local-demo';
 import { FloatingInput } from '@/components/FloatingInput';
 import { isPasskeySupported, signInWithPasskey } from '@/lib/passkey';
 import { isAdminEmail, getAdminUser } from '@/lib/admin';
@@ -15,7 +16,6 @@ import {
   ArrowLeft24Filled,
   ArrowRight24Filled,
   Mail24Regular,
-  Person24Regular,
   ShieldCheckmark24Regular,
   Warning24Regular,
   Sparkle24Filled,
@@ -31,6 +31,17 @@ function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { t } = useTranslation();
+
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'development' || !isLoopbackHost(window.location.hostname)) return;
+    function openLocalDemo(event: KeyboardEvent) {
+      if ((!event.metaKey && !event.ctrlKey) || event.key.toLowerCase() !== 'd' || event.repeat) return;
+      event.preventDefault();
+      window.location.assign('/dashboard?localDemo=1');
+    }
+    window.addEventListener('keydown', openLocalDemo);
+    return () => window.removeEventListener('keydown', openLocalDemo);
+  }, []);
 
   const urlEmail = searchParams.get('email') || '';
   const urlMode = searchParams.get('mode') === 'signup' ? 'signup' : 'signin';
@@ -136,39 +147,27 @@ function LoginFormContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F6FA] dark:bg-[#0C0C10] flex flex-col items-center justify-center p-4 relative overflow-hidden">
-      {/* Back to home */}
+    <div className="mx-auto max-w-[480px]">
       <Link
         href="/"
-        className="absolute top-6 left-6 flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors z-20"
+        className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#555555] transition-colors hover:text-[#111111]"
       >
-        <Icon filled={ArrowLeft24Filled} size="sm" className="w-3.5 h-3.5" />
+        <Icon filled={ArrowLeft24Filled} size="sm" className="size-3.5" />
         <span>{t('backToHome')}</span>
       </Link>
-
-      {/* Subtle ambient background accent */}
-      <motion.div
-        animate={{ scale: [1, 1.08, 1] }}
-        transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#2BB5FF]/8 rounded-full blur-3xl pointer-events-none"
-      />
 
       {/* Auth Card */}
       <motion.div
         initial={{ y: 24, opacity: 0, scale: 0.96 }}
         animate={{ y: 0, opacity: 1, scale: 1 }}
         transition={{ type: 'spring', stiffness: 340, damping: 26 }}
-        className="w-full max-w-[400px] glass-panel rounded-[36px] p-7 shadow-2xl bg-white/90 dark:bg-gray-900/90 backdrop-blur-3xl border border-white/80 dark:border-white/10 z-10 relative overflow-hidden space-y-4"
+        className="w-full space-y-5 rounded-[28px] border border-[var(--border-subtle)] bg-white p-6 sm:p-9"
       >
-        {/* Brand logo */}
-        <div className="text-center">
-          <div className="flex justify-center mb-3">
-            <Logo size={48} animated />
-          </div>
-          <h1 className="text-xl font-extrabold tracking-tight text-[var(--text-primary)]">
+        <div className="space-y-2 text-center">
+          <h1 className="text-[34px] font-medium leading-[1.08] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[42px]">
             {mode === 'signin' ? t('welcomeBack') : t('createAccount')}
           </h1>
-          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
             {mode === 'signin'
               ? t('signInSubtitle')
               : t('signUpSubtitle')}
@@ -176,14 +175,16 @@ function LoginFormContent() {
         </div>
 
         {/* Segmented mode switch */}
-        <div className="flex items-center bg-black/5 dark:bg-white/5 p-1 rounded-2xl border border-black/5 dark:border-white/5">
+        <div className="flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-1">
           {(['signin', 'signup'] as const).map((m) => (
             <button
               key={m}
+              type="button"
+              aria-pressed={mode === m}
               onClick={() => switchMode(m)}
-              className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+              className={`min-h-10 flex-1 cursor-pointer rounded-full px-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ${
                 mode === m
-                  ? 'bg-white dark:bg-gray-800 text-[var(--text-primary)] shadow-sm'
+                  ? 'bg-white text-[var(--text-primary)] shadow-xs'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -194,8 +195,8 @@ function LoginFormContent() {
 
         {mode === 'signup' ? (
           <div className="space-y-4 pt-1">
-            <div className="p-4 rounded-3xl bg-[#2BB5FF]/10 border border-[#2BB5FF]/20 space-y-2.5 text-center">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#2BB5FF]/15 text-[#0284C7] dark:text-[#2BB5FF] text-[10px] font-black uppercase tracking-wider">
+            <div className="space-y-3 rounded-[20px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-4 text-center">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F1EFEA] px-3 py-1 text-xs font-semibold text-[#444444]">
                 <Icon regular={Sparkle24Regular} size="sm" className="w-3.5 h-3.5" />
                 <span>{t('foundingBannerBadge')}</span>
               </div>
@@ -206,7 +207,7 @@ function LoginFormContent() {
 
             <Link
               href="/founding"
-              className="btn-primary w-full h-12 flex items-center justify-center gap-2 cursor-pointer text-xs font-extrabold shadow-md"
+              className="btn-primary !rounded-full w-full h-12 flex items-center justify-center gap-2 cursor-pointer text-sm font-bold"
             >
               <span>{t('joinFoundingWaitlist')}</span>
               <Icon filled={ArrowRight24Filled} size="sm" />
@@ -231,7 +232,7 @@ function LoginFormContent() {
                 type="button"
                 onClick={handlePasskeySignIn}
                 disabled={passkeyLoading}
-                className="w-full py-3 px-4 rounded-2xl bg-black text-white dark:bg-white dark:text-black hover:opacity-90 active:scale-98 border border-[var(--border-subtle)] text-xs font-extrabold flex items-center justify-center gap-2.5 transition-all shadow-md cursor-pointer"
+                className="btn-secondary !rounded-full flex h-12 w-full cursor-pointer items-center justify-center gap-2.5 px-4 text-sm font-semibold"
               >
                 <Icon filled={Fingerprint24Filled} size="md" tone="accent" />
                 <span>{passkeyLoading ? t('passkeyVerifying') : t('signInWithPasskey')}</span>
@@ -250,7 +251,7 @@ function LoginFormContent() {
                     console.error('Google sign-in failed:', err);
                   }
                 }}
-                className="w-full py-2.5 px-4 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 hover:bg-black/10 dark:hover:bg-white/10 text-xs font-bold text-[var(--text-primary)] flex items-center justify-center gap-2.5 transition-all cursor-pointer"
+                className="btn-secondary !rounded-full flex h-12 w-full cursor-pointer items-center justify-center gap-2.5 px-4 text-sm font-semibold"
               >
                 <GoogleColor size={16} />
                 <span>{t('continueWithGoogle')}</span>
@@ -260,9 +261,9 @@ function LoginFormContent() {
             {/* Centered Divider */}
             <div className="relative flex items-center justify-center my-3">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-black/10 dark:border-white/10" />
+                <div className="w-full border-t border-[var(--border-subtle)]" />
               </div>
-              <div className="relative px-3 bg-white dark:bg-gray-900 text-center">
+              <div className="relative px-3 bg-white text-center">
                 <span className="text-[10px] uppercase font-extrabold text-[var(--text-secondary)] tracking-wider block">
                   {t('orMagicLink')}
                 </span>
@@ -286,7 +287,7 @@ function LoginFormContent() {
                 whileTap={{ scale: 0.97 }}
                 type="submit"
                 disabled={loading}
-                className="btn-primary w-full py-3 h-12 flex items-center justify-center gap-2 cursor-pointer"
+                className="btn-primary !rounded-full w-full py-3 h-12 flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Icon filled={Sparkle24Filled} size="sm" />
                 <span>{loading ? t('sendingLink') : t('sendMagicLink')}</span>
@@ -301,13 +302,11 @@ function LoginFormContent() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-[#F5F6FA] dark:bg-[#0C0C10] flex items-center justify-center">
-        <Logo size={48} animated />
-      </div>
-    }>
-      <LoginFormContent />
-    </Suspense>
+    <LegalMarketingLayout>
+      <Suspense fallback={<div aria-hidden="true" className="mx-auto h-80 max-w-[480px] rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)] motion-safe:animate-pulse" />}>
+        <LoginFormContent />
+      </Suspense>
+    </LegalMarketingLayout>
   );
 }
 

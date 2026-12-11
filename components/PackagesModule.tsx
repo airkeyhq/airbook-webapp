@@ -9,7 +9,8 @@ import { CustomSelect } from './CustomSelect';
 import { FloatingInput, FloatingTextarea } from './FloatingInput';
 import { DatePicker } from './primitives/DatePicker';
 import { EmptyState } from './EmptyState';
-import { useAirBookStore } from '@/lib/store';
+import { DEMO_SERVICES, useAirBookStore } from '@/lib/store';
+import { getDemoClient, getDemoSpecialists } from '@/lib/i18n/demographics';
 import { Icon } from '@/components/primitives/Icon';
 import { ModuleHeader } from '@/components/primitives/ModuleHeader';
 import { PillButton, PillGroup } from '@/components/primitives/PillButton';
@@ -77,9 +78,10 @@ interface Membership {
 }
 
 export const PackagesModule: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { addToast } = useToast();
   const workspaceId = useAirBookStore((s) => s.workspaceId);
+  const isDemoMode = useAirBookStore((s) => s.isDemoMode);
 
   const [activeTab, setActiveTab] = useState<'gift_cards' | 'packages' | 'memberships'>('gift_cards');
 
@@ -134,15 +136,15 @@ export const PackagesModule: React.FC = () => {
   }, []);
 
   // Load all initial data
-  const fetchData = async () => {
+  const fetchData = async (signal: AbortSignal) => {
     try {
       setLoading(true);
       const qs = workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : '';
       const [gcRes, pkgRes, memRes, srvRes] = await Promise.all([
-        fetch(`/api/gift-cards${qs}`),
-        fetch(`/api/packages${qs}`),
-        fetch(`/api/memberships${qs}`),
-        fetch(`/api/services${qs}`),
+        fetch(`/api/gift-cards${qs}`, { signal }),
+        fetch(`/api/packages${qs}`, { signal }),
+        fetch(`/api/memberships${qs}`, { signal }),
+        fetch(`/api/services${qs}`, { signal }),
       ]);
 
       const [gcData, pkgData, memData, srvData] = await Promise.all([
@@ -152,24 +154,50 @@ export const PackagesModule: React.FC = () => {
         srvRes.json(),
       ]);
 
+      if (signal.aborted) return;
       setGiftCards(gcData.success && Array.isArray(gcData.giftCards) ? gcData.giftCards : []);
       setPackagesList(pkgData.success && Array.isArray(pkgData.packages) ? pkgData.packages : []);
       setMembershipsList(memData.success && Array.isArray(memData.memberships) ? memData.memberships : []);
       setServicesList(srvData.success && Array.isArray(srvData.services) ? srvData.services : []);
     } catch (err) {
+      if (signal.aborted) return;
       console.error('Error fetching packages data:', err);
       setGiftCards([]);
       setPackagesList([]);
       setMembershipsList([]);
       setServicesList([]);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchData();
-  }, [workspaceId]);
+    if (isDemoMode) {
+      const createdAt = new Date().toISOString();
+      const expiresAt = new Date(Date.now() + 365 * 86_400_000).toISOString();
+      const client = getDemoClient(language);
+      const specialists = getDemoSpecialists(language);
+      const [haircut, , facial] = DEMO_SERVICES;
+      setGiftCards([
+        { id: 'gc-sample-1', code: 'AUR-4821', initialBalanceCents: 15000, currentBalanceCents: 10000, recipientName: client.name, senderName: specialists[0]?.name, status: 'active', expiresAt, createdAt },
+        { id: 'gc-sample-2', code: 'AUR-5934', initialBalanceCents: 7500, currentBalanceCents: 7500, recipientName: specialists[1]?.name, status: 'active', expiresAt, createdAt },
+        { id: 'gc-sample-3', code: 'AUR-2308', initialBalanceCents: 5000, currentBalanceCents: 0, status: 'redeemed', expiresAt, createdAt },
+      ]);
+      setPackagesList([
+        { id: 'pkg-sample-1', name: t('demoPrecisionPackage'), serviceId: haircut.id, serviceName: haircut.name, totalSessions: 5, priceCents: 30000, discountPercent: 20, validityDays: 365, isActive: true, createdAt },
+        { id: 'pkg-sample-2', name: t('demoHydrationPackage'), serviceId: facial.id, serviceName: facial.name, totalSessions: 3, priceCents: 40800, discountPercent: 15, validityDays: 180, isActive: true, createdAt },
+      ]);
+      setMembershipsList([
+        { id: 'mem-sample-1', name: t('demoWellnessMembership'), monthlyPriceCents: 12900, includedServicesCount: 1, discountPercentRetail: 15, isActive: true, createdAt },
+      ]);
+      setServicesList(DEMO_SERVICES.map((service) => ({ ...service, priceCents: Math.round(service.price * 100) })));
+      setLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    fetchData(controller.signal);
+    return () => controller.abort();
+  }, [workspaceId, isDemoMode, language]);
 
   // Copy Code to Clipboard
   const handleCopyCode = (code: string) => {
@@ -182,6 +210,7 @@ export const PackagesModule: React.FC = () => {
   // Issue Gift Card
   const handleIssueGiftCard = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isDemoMode) return;
     const finalAmount = gcCustomAmount ? Number(gcCustomAmount) : gcAmount;
     if (!finalAmount || finalAmount <= 0) return;
 
@@ -224,6 +253,7 @@ export const PackagesModule: React.FC = () => {
   // Redeem Gift Card
   const handleRedeemGiftCard = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isDemoMode) return;
     if (!redeemingCard) return;
 
     const amountToRedeem = Number(redeemAmount);
@@ -259,6 +289,7 @@ export const PackagesModule: React.FC = () => {
   // Save Package (Create or Update)
   const handleSavePackage = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isDemoMode) return;
     if (!pkgName.trim()) return;
 
     try {
@@ -315,6 +346,7 @@ export const PackagesModule: React.FC = () => {
 
   // Delete Package
   const handleDeletePackage = async (id: string) => {
+    if (isDemoMode) return;
     try {
       const res = await fetch(`/api/packages?id=${id}`, { method: 'DELETE' });
       const data = await res.json();
@@ -332,6 +364,7 @@ export const PackagesModule: React.FC = () => {
   // Save Membership (Create or Update)
   const handleSaveMembership = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isDemoMode) return;
     if (!memName.trim()) return;
 
     try {
@@ -386,6 +419,7 @@ export const PackagesModule: React.FC = () => {
 
   // Delete Membership
   const handleDeleteMembership = async (id: string) => {
+    if (isDemoMode) return;
     try {
       const res = await fetch(`/api/memberships?id=${id}`, { method: 'DELETE' });
       const data = await res.json();

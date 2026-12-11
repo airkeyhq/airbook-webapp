@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/db';
 import { appointments, schedules, staff } from '@/db/schema';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, or } from 'drizzle-orm';
 
 const DEFAULT_OPEN = '09:00';
 const DEFAULT_CLOSE = '18:00';
@@ -58,7 +58,9 @@ export async function GET(req: Request) {
           and(
             eq(appointments.staffId, targetStaffId),
             eq(appointments.dateStr, dateStr!),
-            eq(appointments.status, 'confirmed')
+            or(eq(appointments.status, 'confirmed'), and(
+              eq(appointments.status, 'pending'), eq(appointments.paymentStatus, 'awaiting_deposit'),
+            ))
           )
         );
 

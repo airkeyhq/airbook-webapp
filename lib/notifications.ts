@@ -236,8 +236,10 @@ export async function sendBookingNotifications(payload: NotificationPayload) {
     status: 'sent',
   });
 
+  const deliveryTasks: Promise<unknown>[] = [];
+
   if (payload.workspaceId) {
-    createWorkspaceNotification({
+    deliveryTasks.push(createWorkspaceNotification({
       workspaceId: payload.workspaceId,
       title: `Booking Confirmed: ${payload.serviceName}`,
       message: `${payload.clientName} booked with ${payload.staffName} on ${payload.dateStr} at ${payload.startTime}.`,
@@ -251,13 +253,13 @@ export async function sendBookingNotifications(payload: NotificationPayload) {
         startTime: payload.startTime,
         price: payload.price,
       },
-    }).catch((err) => console.warn('[Notifications] DB insert error on booking:', err));
+    }).catch((err) => console.warn('[Notifications] DB insert error on booking:', err)));
   }
 
   // 1. Sync client to Loops audience & dispatch Loops transactional email if configured
   if (payload.clientEmail) {
     // Sync contact for marketing / lifecycle drips
-    syncContactToLoops({
+    deliveryTasks.push(syncContactToLoops({
       email: payload.clientEmail,
       firstName: payload.clientName.split(' ')[0] || payload.clientName,
       lastName: payload.clientName.split(' ').slice(1).join(' ') || undefined,
@@ -269,11 +271,11 @@ export async function sendBookingNotifications(payload: NotificationPayload) {
         lastBookingDate: payload.dateStr,
         ...(payload.clientPhone ? { phone: payload.clientPhone } : {}),
       },
-    }).catch((e) => console.warn('[Loops.so] Booking client sync error:', e));
+    }).catch((e) => console.warn('[Loops.so] Booking client sync error:', e)));
 
     // Send transactional email template if Loops transactional ID is set
     if (LOOPS_TRANSACTIONAL_IDS.appointmentBooked) {
-      sendLoopsTransactional({
+      deliveryTasks.push(sendLoopsTransactional({
         email: payload.clientEmail,
         transactionalId: LOOPS_TRANSACTIONAL_IDS.appointmentBooked,
         dataVariables: {
@@ -284,9 +286,11 @@ export async function sendBookingNotifications(payload: NotificationPayload) {
           startTime: payload.startTime,
           price: payload.price !== undefined ? `$${payload.price}` : '',
         },
-      }).catch((e) => console.warn('[Loops.so] Booking transactional email error:', e));
+      }).catch((e) => console.warn('[Loops.so] Booking transactional email error:', e)));
     }
   }
+
+  await Promise.all(deliveryTasks);
 
   if (isDemo) {
     console.log(`[Notification Dev Mode] Booking notification recorded for ${payload.clientName}`);

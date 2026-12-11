@@ -3,8 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { MarketingHeader } from '@/components/MarketingHeader';
-import { MarketingFooter } from '@/components/MarketingFooter';
+import LegalMarketingLayout from '@/app/(marketing)/LegalMarketingLayout';
 import { useTranslation } from '@/lib/i18n/useTranslation';
 import { Icon } from '@/components/primitives/Icon';
 import {
@@ -409,99 +408,93 @@ export default function PrivacyPolicyPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col justify-between selection:bg-[#2BB5FF] selection:text-white font-sans">
-      <MarketingHeader />
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-16 w-full">
-        {/* Top Hero Banner */}
-        <div className="max-w-4xl space-y-4 mb-12 sm:mb-16">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#2BB5FF]/10 text-[#0284C7] dark:text-[#2BB5FF] text-xs font-black uppercase tracking-wider">
-            <Icon regular={ShieldCheckmark24Regular} size="sm" />
-            <span>{content.badge[lang]}</span>
-          </div>
-
-          <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-[var(--text-primary)]">
-            {content.title[lang]}
-          </h1>
-
-          <p className="text-xs font-mono font-bold text-[var(--text-muted)]">
-            {content.lastUpdated[lang]}
-          </p>
-
-          <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed font-medium max-w-3xl">
-            {content.subtitle[lang]}
-          </p>
+    <LegalMarketingLayout>
+      {/* Top Hero Banner */}
+      <div className="mx-auto mb-12 max-w-3xl space-y-4 text-center sm:mb-16">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F1EFEA] text-[#444444] text-xs font-semibold">
+          <Icon regular={ShieldCheckmark24Regular} size="sm" />
+          <span>{content.badge[lang]}</span>
         </div>
 
-        {/* 2-Column Content Layout: Left Sticky TOC / Right Sections */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Left Table of Contents */}
-          <aside className="lg:col-span-4 sticky top-28 p-5 rounded-3xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] space-y-4 hidden lg:block">
-            <p className="text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">
-              {content.tocTitle[lang]}
-            </p>
-            <nav className="space-y-1">
-              {sections.map((sec) => (
-                <a
-                  key={sec.id}
-                  href={`#${sec.id}`}
-                  onClick={() => setActiveSection(sec.id)}
-                  className={`block px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
-                    activeSection === sec.id
-                      ? 'bg-[var(--bg-primary)] text-[#2BB5FF] shadow-xs'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]/50'
-                  }`}
-                >
-                  {sec.title[lang]}
-                </a>
-              ))}
-            </nav>
+        <h1 className="text-[40px] font-medium leading-[1.06] tracking-[-0.03em] sm:text-[58px]">
+          {content.title[lang]}
+        </h1>
 
-            <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2">
-              <Link
-                href="/data-protection"
-                className="flex items-center justify-between text-xs font-extrabold text-[var(--text-primary)] hover:text-[#2BB5FF] transition-colors"
-              >
-                <span>Data Protection Architecture</span>
-                <Icon filled={ArrowRight24Filled} active size="sm" />
-              </Link>
-              <Link
-                href="/terms"
-                className="flex items-center justify-between text-xs font-extrabold text-[var(--text-primary)] hover:text-[#2BB5FF] transition-colors"
-              >
-                <span>Terms of Service</span>
-                <Icon filled={ArrowRight24Filled} active size="sm" />
-              </Link>
-            </div>
-          </aside>
+        <p className="text-sm font-medium text-[var(--text-muted)]">
+          {content.lastUpdated[lang]}
+        </p>
 
-          {/* Right Detailed Sections */}
-          <div className="lg:col-span-8 space-y-10">
-            {sections.map((sec) => {
-              const SecIcon = sec.icon;
-              return (
-                <section
-                  key={sec.id}
-                  id={sec.id}
-                  className="p-6 sm:p-8 rounded-3xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] shadow-xs space-y-4 text-left"
-                >
-                  <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] pb-4">
-                    <div className="w-9 h-9 rounded-2xl bg-[#2BB5FF]/15 text-[#0284C7] dark:text-[#2BB5FF] flex items-center justify-center flex-shrink-0">
-                      <Icon regular={SecIcon} size="md" />
-                    </div>
-                    <h2 className="text-lg sm:text-xl font-black text-[var(--text-primary)] tracking-tight">
-                      {sec.title[lang]}
-                    </h2>
+        <p className="mx-auto max-w-2xl text-base leading-relaxed text-[var(--text-secondary)]">
+          {content.subtitle[lang]}
+        </p>
+      </div>
+
+      {/* 2-Column Content Layout: Left Sticky TOC / Right Sections */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        {/* Left Table of Contents */}
+        <aside className="lg:col-span-4 lg:sticky lg:top-28 p-5 rounded-3xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] space-y-4">
+          <p className="text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">
+            {content.tocTitle[lang]}
+          </p>
+          <nav className="space-y-1">
+            {sections.map((sec) => (
+              <a
+                key={sec.id}
+                href={`#${sec.id}`}
+                onClick={() => setActiveSection(sec.id)}
+                className={`block px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
+                  activeSection === sec.id
+                    ? 'bg-[var(--bg-primary)] text-[#2BB5FF] shadow-xs'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]/50'
+                }`}
+              >
+                {sec.title[lang]}
+              </a>
+            ))}
+          </nav>
+
+          <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2">
+            <Link
+              href="/data-protection"
+              className="flex items-center justify-between text-xs font-extrabold text-[var(--text-primary)] hover:text-[#2BB5FF] transition-colors"
+            >
+              <span>Data Protection Architecture</span>
+              <Icon filled={ArrowRight24Filled} active size="sm" />
+            </Link>
+            <Link
+              href="/terms"
+              className="flex items-center justify-between text-xs font-extrabold text-[var(--text-primary)] hover:text-[#2BB5FF] transition-colors"
+            >
+              <span>Terms of Service</span>
+              <Icon filled={ArrowRight24Filled} active size="sm" />
+            </Link>
+          </div>
+        </aside>
+
+        {/* Right Detailed Sections */}
+        <div className="lg:col-span-8 space-y-10">
+          {sections.map((sec) => {
+            const SecIcon = sec.icon;
+            return (
+              <section
+                key={sec.id}
+                id={sec.id}
+                className="scroll-mt-24 p-6 sm:p-8 rounded-3xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] shadow-xs space-y-4 text-left"
+              >
+                <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] pb-4">
+                  <div className="w-9 h-9 rounded-2xl bg-[#2BB5FF]/15 text-[#0284C7] dark:text-[#2BB5FF] flex items-center justify-center flex-shrink-0">
+                    <Icon regular={SecIcon} size="md" />
                   </div>
-                  <div>{sec.text[lang]}</div>
-                </section>
-              );
-            })}
-          </div>
+                  <h2 className="text-lg sm:text-xl font-semibold text-[var(--text-primary)] tracking-tight">
+                    {sec.title[lang]}
+                  </h2>
+                </div>
+                <div>{sec.text[lang]}</div>
+              </section>
+            );
+          })}
         </div>
-      </main>
-
-      <MarketingFooter />
-    </div>
+      </div>
+    </LegalMarketingLayout>
   );
 }

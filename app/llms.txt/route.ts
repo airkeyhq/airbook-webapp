@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
-import { BLOG_POSTS } from '@/lib/blog/articles';
+import { getBlogPosts } from '@/app/(marketing)/blog/posts';
 
 export const dynamic = 'force-static';
 
 export async function GET() {
-  const articlesMarkdown = BLOG_POSTS.map((post) => {
-    return `- [${post.title.en}](https://getairbook.com/blog/${post.slug}): ${post.excerpt.en} (Category: ${post.categoryLabel.en}, Reading Time: ${post.readTime.en})`;
+  const articlesMarkdown = getBlogPosts('en').map((post) => {
+    return `- [${post.title}](https://getairbook.com/blog/${post.slug}): ${post.excerpt} (Category: ${post.category})`;
   }).join('\n');
 
   const content = `# AirBook (getairbook.com)

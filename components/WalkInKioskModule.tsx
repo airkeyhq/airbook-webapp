@@ -99,6 +99,60 @@ export const WalkInKioskModule: React.FC = () => {
   const [kioskTicket, setKioskTicket] = useState<WaitlistEntry | null>(null);
 
   const fetchWaitlist = async () => {
+    if (isDemoMode) {
+      const now = Date.now();
+      setQueue([
+        {
+          id: 'demo-wl-1',
+          clientName: 'Sofia Martinez',
+          clientPhone: '+1 (555) 234-8910',
+          serviceName: services[0]?.name || 'Haircut & Precision Blowout',
+          staffName: staffMembers[0]?.name || 'Ivo',
+          estimatedWaitMinutes: 5,
+          position: 1,
+          notes: 'Prefers warm water rinse',
+          status: 'waiting',
+          createdAt: new Date(now - 12 * 60000).toISOString(),
+        },
+        {
+          id: 'demo-wl-2',
+          clientName: 'Marcus Vance',
+          clientPhone: '+1 (555) 891-4420',
+          serviceName: services[1]?.name || 'Beard Sculpt & Hot Towel',
+          staffName: staffMembers[1]?.name || 'Dennis',
+          estimatedWaitMinutes: 15,
+          position: 2,
+          status: 'waiting',
+          createdAt: new Date(now - 7 * 60000).toISOString(),
+        },
+        {
+          id: 'demo-wl-3',
+          clientName: 'Elena Rostova',
+          clientPhone: '+1 (555) 602-1193',
+          serviceName: services[2]?.name || 'Express Gloss Treatment',
+          staffName: staffMembers[0]?.name || 'Ivo',
+          estimatedWaitMinutes: 25,
+          position: 3,
+          status: 'waiting',
+          createdAt: new Date(now - 3 * 60000).toISOString(),
+        },
+        {
+          id: 'demo-wl-4',
+          clientName: 'Liam O\'Connor',
+          clientPhone: '+1 (555) 419-7731',
+          serviceName: services[0]?.name || 'Classic Taper & Finish',
+          staffName: staffMembers[1]?.name || 'Dennis',
+          estimatedWaitMinutes: 0,
+          position: 0,
+          status: 'in_chair',
+          createdAt: new Date(now - 28 * 60000).toISOString(),
+          servedAt: new Date(now - 10 * 60000).toISOString(),
+        },
+      ]);
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       const url = workspaceId ? `/api/waitlists?workspaceId=${encodeURIComponent(workspaceId)}` : '/api/waitlists';
@@ -119,7 +173,7 @@ export const WalkInKioskModule: React.FC = () => {
 
   useEffect(() => {
     fetchWaitlist();
-  }, [workspaceId]);
+  }, [workspaceId, isDemoMode]);
 
   useEffect(() => {
     isPasskeySupported().then((supported) => setPasskeySupported(supported));
@@ -259,14 +313,13 @@ export const WalkInKioskModule: React.FC = () => {
   // Status transitions
   const handleUpdateStatus = async (id: string, newStatus: 'in_chair' | 'completed' | 'cancelled') => {
     const guest = queue.find((q) => q.id === id);
+    if (!guest || guest.status === newStatus) return;
     try {
-      const res = await fetch('/api/waitlists', {
+      const data = isDemoMode ? { success: true } : await fetch('/api/waitlists', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, status: newStatus }),
-      });
-
-      const data = await res.json();
+      }).then((response) => response.json());
       if (data.success) {
         setQueue((prev) =>
           prev.map((q) => (q.id === id ? { ...q, status: newStatus, servedAt: newStatus === 'in_chair' ? new Date().toISOString() : q.servedAt } : q))
@@ -305,8 +358,8 @@ export const WalkInKioskModule: React.FC = () => {
             })
               .then((r) => r.json())
               .then((bookingRes) => {
-                if (bookingRes?.success && bookingRes.appointment) {
-                  const apt = bookingRes.appointment;
+                if (bookingRes?.success && bookingRes.booking) {
+                  const apt = bookingRes.booking;
                   addAppointment({
                     clientId: apt.clientId,
                     clientName: guest.clientName,
@@ -343,7 +396,9 @@ export const WalkInKioskModule: React.FC = () => {
           }
         }
 
-        addToast(data.message || 'Status updated.', 'success');
+        addToast(data.message || t(newStatus === 'in_chair' ? 'statusInChair' : 'completed'), 'success');
+      } else {
+        addToast(t('somethingWentWrong'), 'error');
       }
     } catch (err) {
       addToast('Error updating status.', 'error');
@@ -352,6 +407,11 @@ export const WalkInKioskModule: React.FC = () => {
 
   // Send Ready SMS Alert
   const handleSendReadyAlert = async (guest: WaitlistEntry) => {
+    const message = `Hi ${guest.clientName}! Your specialist at ${workspaceName || 'AirBook'} is ready for you now. Please make your way to the chair.`;
+    if (isDemoMode) {
+      addToast(message, 'info');
+      return;
+    }
     try {
       const res = await fetch('/api/notifications', {
         method: 'POST',
@@ -359,13 +419,15 @@ export const WalkInKioskModule: React.FC = () => {
         body: JSON.stringify({
           type: 'sms',
           recipient: guest.clientPhone || '+1 (555) 019-2834',
-          message: `Hi ${guest.clientName}! Your specialist at ${workspaceName || 'AirBook'} is ready for you now. Please make your way to the chair.`,
+          message,
         }),
       });
 
       const data = await res.json();
       if (data.success) {
         addToast(t('alertSentSuccess'), 'success');
+      } else {
+        addToast(t('somethingWentWrong'), 'error');
       }
     } catch (err) {
       addToast('Error sending SMS alert.', 'error');
@@ -374,6 +436,11 @@ export const WalkInKioskModule: React.FC = () => {
 
   // Remove from Queue
   const handleRemoveGuest = async (id: string) => {
+    if (isDemoMode) {
+      setQueue((previous) => previous.filter((guest) => guest.id !== id));
+      addToast(t('removeFromQueue'), 'info');
+      return;
+    }
     try {
       const res = await fetch(`/api/waitlists?id=${id}`, { method: 'DELETE' });
       const data = await res.json();

@@ -47,7 +47,7 @@ import {
   FitnessDumbbellIcon,
 } from '@/components/icons/SpecialtyIcons';
 
-export const MarketingHeader: React.FC = () => {
+export const MarketingHeader: React.FC<{ homeHref?: string }> = ({ homeHref = '/hp2' }) => {
   const { t, language, setLanguage, availableLanguages } = useTranslation();
   const { data: session } = useSession();
 
@@ -72,7 +72,7 @@ export const MarketingHeader: React.FC = () => {
       <header className="sticky top-0 z-50 w-full backdrop-blur-2xl bg-[var(--bg-primary)]/90 border-b border-[var(--border-subtle)] transition-all marketing-header-container">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-4">
           {/* Brand Logo */}
-          <Link href="/" className="flex items-center gap-2 group flex-shrink-0">
+          <Link href={homeHref} className="flex items-center gap-2 group flex-shrink-0">
             <Logo size={32} showText animated />
           </Link>
 
@@ -121,7 +121,7 @@ export const MarketingHeader: React.FC = () => {
 
                         {/* Online Booking */}
                         <Link
-                          href="/product/scheduling"
+                          href="/hp2/product/scheduling"
                           onClick={() => setActiveNavDropdown(null)}
                           className="flex items-start gap-3 p-2.5 rounded-2xl hover:bg-[var(--bg-secondary)] transition-colors group"
                         >
@@ -140,7 +140,7 @@ export const MarketingHeader: React.FC = () => {
 
                         {/* Team Schedules */}
                         <Link
-                          href="/product/team-schedules"
+                          href="/hp2/product/team-schedules"
                           onClick={() => setActiveNavDropdown(null)}
                           className="flex items-start gap-3 p-2.5 rounded-2xl hover:bg-[var(--bg-secondary)] transition-colors group"
                         >
@@ -159,7 +159,7 @@ export const MarketingHeader: React.FC = () => {
 
                         {/* Client Notes */}
                         <Link
-                          href="/product/client-notes"
+                          href="/hp2/product/client-notes"
                           onClick={() => setActiveNavDropdown(null)}
                           className="flex items-start gap-3 p-2.5 rounded-2xl hover:bg-[var(--bg-secondary)] transition-colors group"
                         >
@@ -178,7 +178,7 @@ export const MarketingHeader: React.FC = () => {
 
                         {/* Tap to Pay */}
                         <Link
-                          href="/product/payments"
+                          href="/hp2/product/payments"
                           onClick={() => setActiveNavDropdown(null)}
                           className="flex items-start gap-3 p-2.5 rounded-2xl hover:bg-[var(--bg-secondary)] transition-colors group"
                         >
@@ -202,28 +202,28 @@ export const MarketingHeader: React.FC = () => {
                           {t('navPlatformHeader')}
                         </p>
                         <Link
-                          href="/platform/integrations"
+                          href="/hp2/platform/integrations"
                           onClick={() => setActiveNavDropdown(null)}
                           className="block px-3 py-2 rounded-xl text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
                         >
                           {t('navIntegrations')}
                         </Link>
                         <Link
-                          href="/platform/reminders"
+                          href="/hp2/platform/reminders"
                           onClick={() => setActiveNavDropdown(null)}
                           className="block px-3 py-2 rounded-xl text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
                         >
                           {t('navSmsReminders')}
                         </Link>
                         <Link
-                          href="/platform/deposit-protection"
+                          href="/hp2/platform/deposit-protection"
                           onClick={() => setActiveNavDropdown(null)}
                           className="block px-3 py-2 rounded-xl text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
                         >
                           {t('navDepositSecurity')}
                         </Link>
                         <Link
-                          href="/changelog"
+                          href="/hp2/changelog"
                           onClick={() => setActiveNavDropdown(null)}
                           className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
                         >
@@ -293,7 +293,7 @@ export const MarketingHeader: React.FC = () => {
                         return (
                           <Link
                             key={item.slug}
-                            href={`/for/${item.slug}`}
+                            href={`/hp2/for/${item.slug}`}
                             onClick={() => setActiveNavDropdown(null)}
                             className="flex items-center gap-2.5 p-2.5 rounded-2xl hover:bg-[var(--bg-secondary)] transition-all group"
                           >
@@ -355,7 +355,7 @@ export const MarketingHeader: React.FC = () => {
                     <div className="space-y-1.5">
                       {/* Help Center */}
                       <Link
-                        href="/help"
+                        href="/hp2/help"
                         onClick={() => setActiveNavDropdown(null)}
                         className="flex items-start gap-3 p-3 rounded-2xl hover:bg-[var(--bg-secondary)] transition-colors group"
                       >
@@ -374,7 +374,7 @@ export const MarketingHeader: React.FC = () => {
 
                       {/* Changelog */}
                       <Link
-                        href="/changelog"
+                        href="/hp2/changelog"
                         onClick={() => setActiveNavDropdown(null)}
                         className="flex items-start gap-3 p-3 rounded-2xl hover:bg-[var(--bg-secondary)] transition-colors group"
                       >
@@ -398,7 +398,7 @@ export const MarketingHeader: React.FC = () => {
 
                       {/* Editorial & Playbooks (Blog) */}
                       <Link
-                        href="/blog"
+                        href="/hp2/blog"
                         onClick={() => setActiveNavDropdown(null)}
                         className="flex items-start gap-3 p-3 rounded-2xl hover:bg-[var(--bg-secondary)] transition-colors group"
                       >
@@ -441,7 +441,7 @@ export const MarketingHeader: React.FC = () => {
 
             {/* 4. PRICING LINK */}
             <Link
-              href="/#pricing"
+              href={homeHref === '/' ? '/pricing' : `${homeHref}#pricing`}
               className="px-3.5 py-2 rounded-2xl hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]/60 transition-all"
             >
               {t('pricingNav')}
@@ -553,7 +553,7 @@ export const MarketingHeader: React.FC = () => {
                 </p>
                 <div className="grid grid-cols-1 gap-2">
                   <Link
-                    href="/product/scheduling"
+                    href="/hp2/product/scheduling"
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="flex items-center gap-3 p-3 rounded-2xl bg-[var(--bg-secondary)]"
                   >
@@ -567,7 +567,7 @@ export const MarketingHeader: React.FC = () => {
                   </Link>
 
                   <Link
-                    href="/product/team-schedules"
+                    href="/hp2/product/team-schedules"
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="flex items-center gap-3 p-3 rounded-2xl bg-[var(--bg-secondary)]"
                   >
@@ -581,7 +581,7 @@ export const MarketingHeader: React.FC = () => {
                   </Link>
 
                   <Link
-                    href="/product/client-notes"
+                    href="/hp2/product/client-notes"
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="flex items-center gap-3 p-3 rounded-2xl bg-[var(--bg-secondary)]"
                   >
@@ -595,7 +595,7 @@ export const MarketingHeader: React.FC = () => {
                   </Link>
 
                   <Link
-                    href="/product/payments"
+                    href="/hp2/product/payments"
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="flex items-center gap-3 p-3 rounded-2xl bg-[var(--bg-secondary)]"
                   >
@@ -617,7 +617,7 @@ export const MarketingHeader: React.FC = () => {
                 </p>
                 <div className="flex flex-col gap-2">
                   <Link
-                    href="/platform/integrations"
+                    href="/hp2/platform/integrations"
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="flex items-center gap-3 p-3 rounded-2xl bg-[var(--bg-secondary)] text-xs font-bold text-[var(--text-primary)]"
                   >
@@ -627,7 +627,7 @@ export const MarketingHeader: React.FC = () => {
                     <span>{t('navIntegrations')}</span>
                   </Link>
                   <Link
-                    href="/platform/reminders"
+                    href="/hp2/platform/reminders"
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="flex items-center gap-3 p-3 rounded-2xl bg-[var(--bg-secondary)] text-xs font-bold text-[var(--text-primary)]"
                   >
@@ -637,7 +637,7 @@ export const MarketingHeader: React.FC = () => {
                     <span>{t('navSmsReminders')}</span>
                   </Link>
                   <Link
-                    href="/platform/deposit-protection"
+                    href="/hp2/platform/deposit-protection"
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="flex items-center gap-3 p-3 rounded-2xl bg-[var(--bg-secondary)] text-xs font-bold text-[var(--text-primary)]"
                   >
@@ -656,7 +656,7 @@ export const MarketingHeader: React.FC = () => {
                 </p>
                 <div className="flex flex-col gap-2">
                   <Link
-                    href="/help"
+                    href="/hp2/help"
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="flex items-center gap-3 p-3 rounded-2xl bg-[var(--bg-secondary)]"
                   >
@@ -670,7 +670,7 @@ export const MarketingHeader: React.FC = () => {
                   </Link>
 
                   <Link
-                    href="/blog"
+                    href="/hp2/blog"
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="flex items-center justify-between p-3 rounded-2xl bg-[var(--bg-secondary)] text-xs font-bold text-[var(--text-primary)]"
                   >
@@ -686,7 +686,7 @@ export const MarketingHeader: React.FC = () => {
                   </Link>
 
                   <Link
-                    href="/changelog"
+                    href="/hp2/changelog"
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="flex items-center justify-between p-3 rounded-2xl bg-[var(--bg-secondary)] text-xs font-bold text-[var(--text-primary)]"
                   >
@@ -751,7 +751,7 @@ export const MarketingHeader: React.FC = () => {
                     return (
                       <Link
                         key={item.slug}
-                        href={`/for/${item.slug}`}
+                        href={`/hp2/for/${item.slug}`}
                         onClick={() => setIsMobileMenuOpen(false)}
                         className="flex items-center gap-2 p-2.5 rounded-2xl bg-[var(--bg-secondary)]/80 text-xs font-extrabold text-[var(--text-primary)] hover:text-[#2BB5FF] transition-colors"
                       >

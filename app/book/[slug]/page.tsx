@@ -20,10 +20,22 @@ import {
 import { useAirBookStore } from '@/lib/store';
 import { useTranslation } from '@/lib/i18n/useTranslation';
 import { getDemoSpecialists, getDemoBusiness } from '@/lib/i18n/demographics';
+import { isLoopbackHost, LOCAL_DEMO_COOKIE } from '@/lib/local-demo';
 import { signIn, useSession } from '@/lib/auth-client';
 import { getAvatarUrl } from '@/lib/avatars';
 import GoogleColor from '@lobehub/icons/es/Google/components/Color';
 import { Icon } from '@/components/primitives/Icon';
+import { Avatar } from '@/components/primitives/Avatar';
+import { Alert } from '@/components/primitives/Alert';
+import { Card } from '@/components/primitives/Card';
+import { CircleFlag } from '@/components/primitives/CircleFlag';
+import { Input } from '@/components/primitives/Input';
+import { PillButton } from '@/components/primitives/PillButton';
+import { Stepper } from '@/components/primitives/Stepper';
+import { TimeSlotPicker } from '@/components/primitives/TimeSlotPicker';
+import { ToggleGroup } from '@/components/primitives/ToggleGroup';
+import { Separator } from '@/components/primitives/Separator';
+import { CustomSelect } from '@/components/CustomSelect';
 import {
   Cut24Regular,
   Clock24Regular,
@@ -38,12 +50,11 @@ import {
   ArrowLeft24Filled,
   ArrowRight24Filled,
   ShieldCheckmark24Regular,
+  ShieldCheckmark24Filled,
   Phone24Regular,
   Location24Regular,
   Add24Filled,
   Dismiss24Filled,
-  ChevronDown24Filled,
-  ChevronUp24Filled,
   ChevronLeft24Filled,
   ChevronRight24Filled,
   ArrowDownload24Filled,
@@ -94,12 +105,85 @@ function newGuestId() {
   return `guest-${Date.now()}-${guestSeq}`;
 }
 
+function BookingCategoryFilter({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const segmentsRef = React.useRef<HTMLDivElement>(null);
+  const [fits, setFits] = useState(false);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    const segments = segmentsRef.current;
+    if (!container || !segments) return;
+
+    const measure = () => setFits(segments.offsetWidth <= container.clientWidth);
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    observer.observe(segments);
+    measure();
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={containerRef} className={`relative min-w-0 ${fits ? '' : 'overflow-hidden'}`}>
+      <div
+        ref={segmentsRef}
+        inert={!fits}
+        className={`w-max ${fits ? '' : 'invisible absolute left-0 top-0'}`}
+      >
+        <ToggleGroup
+          variant="segmented"
+          size="lg"
+          className="whitespace-nowrap [&>button]:min-h-11"
+          options={options}
+          value={value}
+          onChange={(category) => {
+            if (typeof category === 'string') onChange(category);
+          }}
+        />
+      </div>
+      {!fits && (
+        <CustomSelect
+          label={label}
+          options={options}
+          value={value}
+          onChange={onChange}
+        />
+      )}
+    </div>
+  );
+}
+
 export default function PublicBookingPage({ params }: { params: Promise<{ slug?: string }> }) {
   const unwrappedParams = React.use(params);
   const slug = unwrappedParams?.slug || 'default';
   const { workspaceName, addAppointment } = useAirBookStore();
   const { t, language, setLanguage, availableLanguages } = useTranslation();
   const { data: session, isPending: isSessionPending } = useSession();
+  const [localDemo, setLocalDemo] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const local = process.env.NODE_ENV === 'development' && isLoopbackHost(window.location.hostname);
+    const active = local && document.cookie.split('; ').includes(`${LOCAL_DEMO_COOKIE}=1`);
+    setLocalDemo(active);
+    if (!local) return;
+    function toggleLocalDemo(event: KeyboardEvent) {
+      if ((!event.metaKey && !event.ctrlKey) || event.key.toLowerCase() !== 'd' || event.repeat) return;
+      event.preventDefault();
+      window.location.assign(`${window.location.pathname}?${active ? 'exitDemo' : 'localDemo'}=1`);
+    }
+    window.addEventListener('keydown', toggleLocalDemo);
+    return () => window.removeEventListener('keydown', toggleLocalDemo);
+  }, []);
 
   const [workspace, setWorkspace] = useState<WorkspaceInfo | null>(null);
   const [dbServices, setDbServices] = useState<PublicService[]>([]);
@@ -112,7 +196,6 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
   const [step, setStep] = useState<1 | 2 | 3>(1);
 
   const [guests, setGuests] = useState<Guest[]>([]);
-  const [pickerFor, setPickerFor] = useState<{ guestId: string; field: 'service' | 'staff' } | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
   // Calendar State
@@ -127,6 +210,7 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
   const [clientEmail, setClientEmail] = useState('');
   const [clientPhone, setClientPhone] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [pendingDepositBookingId, setPendingDepositBookingId] = useState<string | null>(null);
   const [bookingError, setBookingError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const [lastBookingId, setLastBookingId] = useState<string>('');
@@ -134,6 +218,7 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
   const [joiningPartyRef, setJoiningPartyRef] = useState<string | null>(null);
 
   useEffect(() => {
+    if (localDemo !== false) return;
     if (typeof window !== 'undefined') {
       const partyParam = new URLSearchParams(window.location.search).get('party');
       if (partyParam) setJoiningPartyRef(partyParam);
@@ -148,14 +233,15 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
         }
       })
       .catch(() => {});
-  }, []);
+  }, [localDemo]);
 
   // Load workspace, services, and staff
   useEffect(() => {
+    if (localDemo === null) return;
     async function loadPublicData() {
       try {
         setLoadingDb(true);
-        const wsRes = await fetch(`/api/workspaces?slug=${encodeURIComponent(slug)}`)
+        const wsRes = localDemo ? {} : await fetch(`/api/workspaces?slug=${encodeURIComponent(slug)}`)
           .then((r) => r.json())
           .catch(() => ({}));
 
@@ -189,7 +275,7 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
 
         const ws: WorkspaceInfo = {
           id: wsData?.id || 'ws-default',
-          name: wsData?.name || (isRecognizedDemo ? demoProfile.name : workspaceName || 'Luxe Hair & Spa Studio'),
+          name: wsData?.name || (localDemo || isRecognizedDemo ? demoProfile.name : workspaceName || 'Luxe Hair & Spa Studio'),
           slug: wsData?.slug || slug,
           address: wsData?.address || 'Downtown District · City Suite',
           phone: wsData?.phone || '(555) 234-8900',
@@ -197,7 +283,7 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
           brandColor: wsData?.brandColor || '#007AFF',
           logoUrl: wsData?.logoUrl || null,
           cancellationNoticeHours: wsData?.cancellationNoticeHours || 24,
-          depositRequiredPercent: wsData?.depositRequiredPercent || 20,
+          depositRequiredPercent: localDemo ? 0 : (wsData?.depositRequiredPercent ?? 20),
         };
         setWorkspace(ws);
         setWorkspaceNotFound(false);
@@ -267,7 +353,7 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
       }
     }
     loadPublicData();
-  }, [slug]);
+  }, [slug, localDemo]);
 
   const serviceById = (id: string) => dbServices.find((s) => s.id === id);
   const staffById = (id: string) => dbStaff.find((s) => s.id === id);
@@ -279,7 +365,7 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
 
   const isParty = guests.length > 1;
   const partyTotal = guests.reduce((sum, g) => sum + (serviceById(g.serviceId)?.price || 0), 0);
-  const depositAmount = Math.round((partyTotal * (workspace?.depositRequiredPercent || 20)) / 100);
+  const depositAmount = Math.round(partyTotal * (workspace?.depositRequiredPercent ?? 20)) / 100;
 
   function addGuest() {
     if (dbServices.length === 0) return;
@@ -298,6 +384,12 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
   useEffect(() => {
     async function loadAvailability() {
       if (guests.length === 0 || !workspace) return;
+      if (localDemo) {
+        const slots = ['10:00', '11:30', '13:00', '14:30', '16:00'];
+        setAvailableSlots(slots);
+        setSelectedSlotTime((previous) => slots.includes(previous) ? previous : slots[0]);
+        return;
+      }
       setLoadingSlots(true);
       setAvailableSlots([]);
 
@@ -337,7 +429,7 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
     if (step === 2) {
       loadAvailability();
     }
-  }, [step, guests, selectedDate, workspace]);
+  }, [step, guests, selectedDate, workspace, localDemo]);
 
   // Calendar Day Generation
   const calendarDays = useMemo(() => {
@@ -348,15 +440,37 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
 
   const handleConfirmBooking = async () => {
     if (!clientName.trim() || !clientEmail.trim() || !selectedSlotTime || submitting || !workspace) return;
+    if (localDemo) {
+      setLastBookingId('DEMO');
+      setIsSuccess(true);
+      return;
+    }
     setSubmitting(true);
     setBookingError(null);
 
     try {
+      async function openDepositCheckout(appointmentId: string) {
+        const response = await fetch('/api/stripe/connect/deposit-checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ workspaceId: workspace?.id, appointmentId }),
+        });
+        const result = await response.json();
+        if (!response.ok || typeof result.url !== 'string') throw new Error('Deposit checkout unavailable');
+        window.location.assign(result.url);
+      }
+
+      if (pendingDepositBookingId) {
+        await openDepositCheckout(pendingDepositBookingId);
+        return;
+      }
+
       const res = await fetch('/api/bookings/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           workspaceId: workspace.id,
+          source: 'storefront',
           _airbook_hp_check: hpTrap,
           dateStr: format(selectedDate, 'yyyy-MM-dd'),
           startTime: selectedSlotTime,
@@ -384,46 +498,22 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
         const bookingRef = data.groupId || data.booking?.id || `BK-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
         setLastBookingId(bookingRef);
 
-        // If deposit required, request Stripe Checkout session
-        if (depositAmount > 0) {
-          try {
-            const checkoutRes = await fetch('/api/stripe/connect/deposit-checkout', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                workspaceId: workspace.id,
-                appointmentId: data.booking?.id,
-                groupId: data.groupId,
-                depositCents: Math.round(depositAmount * 100),
-                totalDueCents: Math.round(partyTotal * 100),
-                serviceName: isParty ? `Party of ${guests.length} Appointments` : (serviceById(guests[0]?.serviceId)?.name || 'Salon Service'),
-                clientName: clientName.trim(),
-                clientEmail: clientEmail.trim(),
-                dateStr: format(selectedDate, 'yyyy-MM-dd'),
-                startTime: selectedSlotTime,
-                slug,
-              }),
-            }).then((r) => r.json());
-
-            if (checkoutRes.url && !checkoutRes.simulated) {
-              window.location.href = checkoutRes.url;
-              return;
-            }
-          } catch (err) {
-            console.warn('Deposit checkout error:', err);
-          }
-        } else {
-          // $0 deposit: prepare Stripe SetupIntent card-on-file for no-show protection
-          fetch('/api/stripe/connect/setup-intent', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              workspaceId: workspace.id,
-              clientName: clientName.trim(),
-              clientEmail: clientEmail.trim(),
-            }),
-          }).catch(() => {});
+        if (data.depositCents > 0) {
+          if (typeof data.booking?.id !== 'string') throw new Error('Missing booking reference');
+          setPendingDepositBookingId(data.booking.id);
+          await openDepositCheckout(data.booking.id);
+          return;
         }
+        // $0 deposit: prepare Stripe SetupIntent card-on-file for no-show protection
+        fetch('/api/stripe/connect/setup-intent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            workspaceId: workspace.id,
+            clientName: clientName.trim(),
+            clientEmail: clientEmail.trim(),
+          }),
+        }).catch(() => {});
 
         for (const g of guests) {
           const srv = serviceById(g.serviceId);
@@ -451,7 +541,7 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
       }
     } catch (e) {
       console.error('Error creating public booking:', e);
-      setBookingError('Something went wrong saving your booking. Please try again.');
+      setBookingError(t('somethingWentWrong'));
     } finally {
       setSubmitting(false);
     }
@@ -567,7 +657,7 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
   ].includes(slug.toLowerCase());
 
   // Shield demo exploration from bots & unregistered crawlers: requires freemium or active account
-  if (isDemoSlug && !session?.user && !isSessionPending && !loadingDb) {
+  if (!localDemo && isDemoSlug && !session?.user && !isSessionPending && !loadingDb) {
     return (
       <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col items-center justify-center p-4 sm:p-6 relative transition-colors duration-150">
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-[#2BB5FF]/10 dark:bg-[#2BB5FF]/5 rounded-full blur-3xl pointer-events-none" />
@@ -627,18 +717,11 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
 
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col items-center justify-start p-3 sm:p-6 relative transition-colors duration-150">
-      {/* Background Decorative Blur */}
-      <div className="absolute top-8 left-1/2 -translate-x-1/2 w-96 h-96 bg-blue-500/10 dark:bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-10 right-1/4 w-80 h-80 bg-purple-500/10 dark:bg-purple-500/5 rounded-full blur-3xl pointer-events-none" />
-
-      {/* Main Booking Container */}
-      <div className="w-full max-w-xl rounded-3xl p-4 sm:p-6 shadow-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] z-10 relative mt-2 sm:mt-6">
+      <Card variant="envelope" className="mt-3 w-full max-w-2xl sm:mt-6" innerClassName="!p-4 sm:!p-7">
         {/* Top Header: Brand & Language Selector */}
-        <div className="flex items-start justify-between pb-5 border-b border-[var(--border-subtle)] gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-[#2BB5FF] text-white flex items-center justify-center font-extrabold text-lg shadow-xs flex-shrink-0">
-              {workspace?.name ? workspace.name.charAt(0).toUpperCase() : 'A'}
-            </div>
+            <Avatar size="lg" src={workspace?.logoUrl || undefined} fallback={workspace?.name?.charAt(0) || "A"} className="shrink-0" />
             <div className="min-w-0">
               <h1 className="text-base font-extrabold text-[var(--text-primary)] tracking-tight truncate">
                 {workspace?.name || workspaceName}
@@ -653,45 +736,32 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
           {/* Language Flag Switcher */}
           <div className="flex items-center gap-1 bg-black/5 dark:bg-white/5 p-1 rounded-2xl border border-[var(--border-subtle)] flex-shrink-0">
             {availableLanguages.map((lang) => (
-              <button
+              <PillButton
                 key={lang.id}
-                type="button"
+                iconOnly
+                variant="ghost"
+                aria-pressed={language === lang.id}
+                aria-label={lang.label}
+                active={language === lang.id}
                 onClick={() => setLanguage(lang.id)}
-                title={lang.label}
-                className={`p-1 rounded-xl transition-all cursor-pointer ${
-                  language === lang.id ? 'bg-[var(--bg-primary)] shadow-xs scale-105' : 'opacity-60 hover:opacity-100'
-                }`}
               >
-                <img
-                  src={`https://hatscripts.github.io/circle-flags/flags/${lang.flagCode}.svg`}
-                  alt={lang.label}
-                  className="w-4 h-4 rounded-full object-cover"
-                />
-              </button>
+                <CircleFlag countryCode={lang.flagCode} alt="" size={18} />
+              </PillButton>
             ))}
           </div>
         </div>
 
-        {/* Progress Step Indicator */}
         {!isSuccess && (
-          <div className="flex items-center justify-between py-3.5 border-b border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-secondary)]">
-            <div className="flex items-center gap-1.5">
-              {step > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setStep((s) => (s - 1) as any)}
-                  className="p-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-[var(--text-primary)] mr-1 cursor-pointer transition-colors"
-                >
-                  <Icon filled={ArrowLeft24Filled} size="sm" className="w-3.5 h-3.5" />
-                </button>
-              )}
-              <span>{t('stepOf', { current: step, total: 3 })}</span>
-            </div>
-            <span className="text-blue-600 dark:text-blue-400 font-extrabold text-xs">
-              {step === 1 && t('stepParty')}
-              {step === 2 && t('stepDateTime')}
-              {step === 3 && t('stepConfirm')}
-            </span>
+          <div className="border-b border-[var(--border-subtle)] py-4">
+            <Stepper
+              steps={[
+                { id: "party", label: t("stepParty") },
+                { id: "time", label: t("stepDateTime") },
+                { id: "confirm", label: t("stepConfirm") },
+              ]}
+              currentStep={step - 1}
+              onStepClick={pendingDepositBookingId ? undefined : (index) => setStep(index === 0 ? 1 : index === 1 ? 2 : 3)}
+            />
           </div>
         )}
 
@@ -714,7 +784,7 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
             </div>
 
             {/* Booking Recap Card */}
-            <div className="p-4 rounded-2xl bg-black/5 dark:bg-white/5 border border-[var(--border-subtle)] text-xs text-left w-full space-y-2.5">
+            <Card className="w-full space-y-2.5 !p-4 text-left text-xs">
               <div className="flex justify-between items-center pb-2 border-b border-[var(--border-subtle)]">
                 <span className="text-[var(--text-secondary)] font-medium">{t('bookedBy')}</span>
                 <span className="font-bold text-[var(--text-primary)]">{clientName} ({clientPhone || clientEmail})</span>
@@ -743,7 +813,7 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
                 <span>{t('dueAtShop')}</span>
                 <span>{workspace?.address}</span>
               </div>
-            </div>
+            </Card>
 
             {/* Calendar Sync Actions */}
             <div className="w-full flex flex-col sm:flex-row gap-2 pt-2">
@@ -800,24 +870,16 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
                   </h3>
                 </div>
 
-                {/* Category Filtering Chips */}
                 {categories.length > 2 && (
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                    {categories.map((cat) => (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setSelectedCategory(cat)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                          selectedCategory === cat
-                            ? 'bg-blue-600 text-white shadow-xs'
-                            : 'bg-black/5 dark:bg-white/5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {cat === 'all' ? t('allCategories') : cat}
-                      </button>
-                    ))}
-                  </div>
+                  <BookingCategoryFilter
+                    label={t('category')}
+                    options={categories.map((category) => ({
+                      value: category,
+                      label: category === 'all' ? t('allCategories') : category,
+                    }))}
+                    value={selectedCategory}
+                    onChange={setSelectedCategory}
+                  />
                 )}
 
                 {/* Group Invite Banner & 1-Tap Family Pills */}
@@ -860,25 +922,21 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
                 <div className="space-y-3 max-h-[26rem] overflow-y-auto pr-1">
                   {guests.map((guest, idx) => {
                     const srv = serviceById(guest.serviceId);
-                    const stf = guest.staffId === 'anyone' ? null : staffById(guest.staffId);
-                    const filteredServices =
+                    const serviceOptions =
                       selectedCategory === 'all'
                         ? dbServices
-                        : dbServices.filter((s) => s.category.toLowerCase() === selectedCategory.toLowerCase());
+                        : dbServices.filter((service) => service.id === srv?.id || service.category.toLowerCase() === selectedCategory.toLowerCase());
 
                     return (
-                      <div
-                        key={guest.id}
-                        className="p-4 rounded-2xl border border-[var(--border-subtle)] bg-black/[0.02] dark:bg-white/[0.02] space-y-3"
-                      >
+                      <Card key={guest.id} className="space-y-3 !p-4">
                         {/* Guest Name Input */}
                         <div className="flex items-center justify-between gap-2">
-                          <input
+                          <Input
                             type="text"
                             placeholder={t('guestNameOptional', { number: idx + 1 })}
                             value={guest.name}
                             onChange={(e) => updateGuest(guest.id, { name: e.target.value })}
-                            className="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                            aria-label={t("guestNameOptional", { number: idx + 1 })}
                           />
                           {guests.length > 1 && (
                             <button
@@ -892,198 +950,58 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
                           )}
                         </div>
 
-                        {/* Service Picker Trigger */}
-                        <div>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPickerFor((p) =>
-                                p?.guestId === guest.id && p.field === 'service' ? null : { guestId: guest.id, field: 'service' }
-                              )
-                            }
-                            className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] text-left hover:border-blue-500/50 transition-colors cursor-pointer"
-                          >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: srv?.color || '#007AFF' }} />
-                              <div className="min-w-0">
-                                <p className="text-xs font-bold text-[var(--text-primary)] truncate">
-                                  {srv ? srv.name : t('selectService')}
-                                </p>
-                                <p className="text-[10px] text-[var(--text-secondary)] font-medium">
-                                  {srv?.durationMinutes} {t('minsShort')} · ${srv?.price}
-                                </p>
-                              </div>
-                            </div>
-                            {pickerFor?.guestId === guest.id && pickerFor.field === 'service' ? (
-                              <Icon filled={ChevronUp24Filled} size="sm" tone="secondary" className="w-3.5 h-3.5" />
-                            ) : (
-                              <Icon filled={ChevronDown24Filled} size="sm" tone="secondary" className="w-3.5 h-3.5" />
-                            )}
-                          </button>
-
-                          {/* Service Options List */}
-                          {pickerFor?.guestId === guest.id && pickerFor.field === 'service' && (
-                            <motion.div
-                              initial={{ opacity: 0, y: -4 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              className="mt-2 space-y-1.5 max-h-48 overflow-y-auto p-1.5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] shadow-lg"
-                            >
-                              {filteredServices.map((s) => (
-                                <button
-                                  key={s.id}
-                                  type="button"
-                                  onClick={() => {
-                                    updateGuest(guest.id, { serviceId: s.id });
-                                    setPickerFor(null);
-                                  }}
-                                  className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-all cursor-pointer ${
-                                    s.id === guest.serviceId
-                                      ? 'bg-blue-600 text-white'
-                                      : 'hover:bg-black/5 dark:hover:bg-white/5 text-[var(--text-primary)]'
-                                  }`}
-                                >
-                                  <div className="min-w-0 pr-2">
-                                    <p className="text-xs font-bold truncate">{s.name}</p>
-                                    <p className={`text-[10px] ${s.id === guest.serviceId ? 'text-blue-100' : 'text-[var(--text-secondary)]'}`}>
-                                      {s.durationMinutes} {t('minsShort')}
-                                    </p>
-                                  </div>
-                                  <span className="font-extrabold text-xs flex-shrink-0">${s.price}</span>
-                                </button>
-                              ))}
-                            </motion.div>
-                          )}
-                        </div>
-
-                        {/* Specialist Picker Trigger */}
-                        <div>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPickerFor((p) =>
-                                p?.guestId === guest.id && p.field === 'staff' ? null : { guestId: guest.id, field: 'staff' }
-                              )
-                            }
-                            className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] text-left hover:border-blue-500/50 transition-colors cursor-pointer"
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <div className="w-6 h-6 rounded-full overflow-hidden bg-blue-500/10 flex items-center justify-center flex-shrink-0">
-                                {guest.staffId === 'anyone' ? (
-                                  <Icon regular={Sparkle24Regular} size="sm" className="w-3.5 h-3.5 text-blue-500" />
-                                ) : (
-                                  <img
-                                    src={getAvatarUrl(stf?.name || 'Staff', stf?.avatarUrl)}
-                                    alt={stf?.name}
-                                    className="w-full h-full object-cover"
-                                  />
-                                )}
-                              </div>
-                              <div className="min-w-0">
-                                <p className="text-xs font-bold text-[var(--text-primary)] truncate">
-                                  {guest.staffId === 'anyone' ? t('anyoneAvailable') : stf?.name || t('selectSpecialist')}
-                                </p>
-                                <p className="text-[10px] text-[var(--text-secondary)] font-medium">
-                                  {guest.staffId === 'anyone' ? t('anyoneAvailableDesc') : stf?.role}
-                                </p>
-                              </div>
-                            </div>
-                            {pickerFor?.guestId === guest.id && pickerFor.field === 'staff' ? (
-                              <Icon filled={ChevronUp24Filled} size="sm" tone="secondary" className="w-3.5 h-3.5" />
-                            ) : (
-                              <Icon filled={ChevronDown24Filled} size="sm" tone="secondary" className="w-3.5 h-3.5" />
-                            )}
-                          </button>
-
-                          {/* Specialist Options List */}
-                          {pickerFor?.guestId === guest.id && pickerFor.field === 'staff' && (
-                            <motion.div
-                              initial={{ opacity: 0, y: -4 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              className="mt-2 space-y-1.5 max-h-48 overflow-y-auto p-1.5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] shadow-lg"
-                            >
-                              {/* Option: First Available Specialist */}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  updateGuest(guest.id, { staffId: 'anyone' });
-                                  setPickerFor(null);
-                                }}
-                                className={`w-full flex items-center gap-2.5 p-2.5 rounded-xl text-left transition-all cursor-pointer ${
-                                  guest.staffId === 'anyone'
-                                    ? 'bg-blue-600 text-white'
-                                    : 'hover:bg-black/5 dark:hover:bg-white/5 text-[var(--text-primary)]'
-                                }`}
-                              >
-                                <div className="w-6 h-6 rounded-full bg-blue-500/20 text-blue-500 flex items-center justify-center flex-shrink-0">
-                                  <Icon regular={Sparkle24Regular} size="sm" className="w-3.5 h-3.5 text-blue-400" />
-                                </div>
-                                <div className="min-w-0">
-                                  <p className="text-xs font-bold">{t('anyoneAvailable')}</p>
-                                  <p className={`text-[10px] ${guest.staffId === 'anyone' ? 'text-blue-100' : 'text-[var(--text-secondary)]'}`}>
-                                    {t('anyoneAvailableDesc')}
-                                  </p>
-                                </div>
-                              </button>
-
-                              {/* Individual Staff Members */}
-                              {dbStaff.map((s) => (
-                                <button
-                                  key={s.id}
-                                  type="button"
-                                  onClick={() => {
-                                    updateGuest(guest.id, { staffId: s.id });
-                                    setPickerFor(null);
-                                  }}
-                                  className={`w-full flex items-center gap-2.5 p-2.5 rounded-xl text-left transition-all cursor-pointer ${
-                                    s.id === guest.staffId
-                                      ? 'bg-blue-600 text-white'
-                                      : 'hover:bg-black/5 dark:hover:bg-white/5 text-[var(--text-primary)]'
-                                  }`}
-                                >
-                                  <img
-                                    src={getAvatarUrl(s.name, s.avatarUrl)}
-                                    alt={s.name}
-                                    className="w-6 h-6 rounded-full object-cover flex-shrink-0"
-                                  />
-                                  <div className="min-w-0">
-                                    <p className="text-xs font-bold truncate">{s.name}</p>
-                                    <p className={`text-[10px] ${s.id === guest.staffId ? 'text-blue-100' : 'text-[var(--text-secondary)]'}`}>
-                                      {s.role}
-                                    </p>
-                                  </div>
-                                </button>
-                              ))}
-                            </motion.div>
-                          )}
-                        </div>
-                      </div>
+                        <CustomSelect
+                          label={t('selectService')}
+                          value={guest.serviceId}
+                          onChange={(serviceId) => updateGuest(guest.id, { serviceId })}
+                          options={serviceOptions.map((service) => ({
+                            value: service.id,
+                            label: service.name,
+                            sublabel: service.durationMinutes + ' ' + t('minsShort') + ' · $' + service.price,
+                            icon: <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: service.color }} aria-hidden="true" />,
+                          }))}
+                        />
+                        <CustomSelect
+                          label={t('selectSpecialist')}
+                          value={guest.staffId}
+                          onChange={(staffId) => updateGuest(guest.id, { staffId })}
+                          options={[
+                            {
+                              value: 'anyone',
+                              label: t('anyoneAvailable'),
+                              sublabel: t('anyoneAvailableDesc'),
+                              icon: <Icon regular={Sparkle24Regular} size="sm" />,
+                            },
+                            ...dbStaff.map((specialist) => ({
+                              value: specialist.id,
+                              label: specialist.name,
+                              sublabel: specialist.role,
+                              icon: <Avatar size="xs" src={getAvatarUrl(specialist.name, specialist.avatarUrl)} fallback={specialist.name.charAt(0)} />,
+                            })),
+                          ]}
+                        />
+                      </Card>
                     );
                   })}
                 </div>
 
                 {/* Add Another Guest Button */}
-                <button
-                  type="button"
-                  onClick={addGuest}
-                  className="w-full py-2.5 rounded-2xl border border-dashed border-blue-500/40 text-blue-600 dark:text-blue-400 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-blue-50/50 dark:hover:bg-blue-950/20 transition-colors cursor-pointer"
-                >
+                <PillButton variant="outline" onClick={addGuest} className="min-h-11 w-full">
                   <Icon filled={Add24Filled} size="sm" className="w-3.5 h-3.5" />
                   <span>{t('addAnotherGuest')}</span>
-                </button>
+                </PillButton>
 
                 {/* Step 1 Next Button */}
-                <motion.button
-                  whileTap={{ scale: 0.97 }}
+                <PillButton variant="primary" size="lg"
                   disabled={guests.length === 0}
                   onClick={() => {
-                    setPickerFor(null);
                     setStep(2);
                   }}
-                  className="w-full py-3.5 rounded-2xl bg-black text-white dark:bg-white dark:text-black font-extrabold text-xs shadow-lg flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                  className="min-h-12 w-full"
                 >
                   <span>{t('continueToDateTime')}</span>
                   <Icon filled={ArrowRight24Filled} size="sm" />
-                </motion.button>
+                </PillButton>
               </motion.div>
             )}
 
@@ -1128,7 +1046,7 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
                 )}
 
                 {/* Calendar Days Grid */}
-                <div className="p-3.5 rounded-2xl bg-[var(--bg-primary)] border border-[var(--border-subtle)]">
+                <Card className="!p-3 sm:!p-4">
                   <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase text-[var(--text-secondary)] mb-2">
                     <span>{t('monShort')}</span>
                     <span>{t('tueShort')}</span>
@@ -1140,30 +1058,27 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
                   </div>
 
                   <div className="grid grid-cols-7 gap-1.5">
-                    {calendarDays.map((day) => {
+                    {calendarDays.map((day, index) => {
                       const isPast = isBefore(day, startOfToday());
                       const isSelected = isSameDay(day, selectedDate);
 
                       return (
-                        <button
+                        <PillButton
                           key={day.toISOString()}
-                          type="button"
+                          variant={isSelected ? 'primary' : 'soft'}
+                          aria-pressed={isSelected}
+                          aria-label={format(day, 'PPPP')}
                           disabled={isPast}
                           onClick={() => setSelectedDate(day)}
-                          className={`py-2 rounded-xl text-center flex flex-col items-center justify-center transition-all cursor-pointer ${
-                            isSelected
-                              ? 'bg-blue-600 text-white font-extrabold shadow-sm scale-105'
-                              : isPast
-                              ? 'opacity-25 cursor-not-allowed text-[var(--text-secondary)]'
-                              : 'bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[var(--text-primary)] font-semibold'
-                          }`}
+                          className="min-h-11 min-w-0 !px-0"
+                          style={index === 0 ? { gridColumnStart: ((day.getDay() + 6) % 7) + 1 } : undefined}
                         >
                           <span className="text-xs">{format(day, 'd')}</span>
-                        </button>
+                        </PillButton>
                       );
                     })}
                   </div>
-                </div>
+                </Card>
 
                 {/* Available Slots */}
                 <div>
@@ -1181,38 +1096,24 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
                       {t('noSlotsAvailable')}
                     </div>
                   ) : (
-                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                      {availableSlots.map((timeStr) => {
-                        const isSelected = selectedSlotTime === timeStr;
-                        return (
-                          <button
-                            key={timeStr}
-                            type="button"
-                            onClick={() => setSelectedSlotTime(timeStr)}
-                            className={`py-2.5 px-3 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-blue-600 text-white shadow-md scale-105'
-                                : 'bg-[var(--bg-primary)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-blue-500'
-                            }`}
-                          >
-                            {timeStr}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <TimeSlotPicker
+                      slots={availableSlots.map((time) => ({ value: time, label: time }))}
+                      value={selectedSlotTime}
+                      onChange={setSelectedSlotTime}
+                      spark={false}
+                    />
                   )}
                 </div>
 
                 {/* Step 2 Next Button */}
-                <motion.button
-                  whileTap={{ scale: 0.97 }}
+                <PillButton variant="primary" size="lg"
                   disabled={!selectedSlotTime || loadingSlots}
                   onClick={() => setStep(3)}
-                  className="w-full py-3.5 rounded-2xl bg-black text-white dark:bg-white dark:text-black font-extrabold text-xs shadow-lg flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                  className="min-h-12 w-full"
                 >
                   <span>{t('continueToConfirm')}</span>
                   <Icon filled={ArrowRight24Filled} size="sm" />
-                </motion.button>
+                </PillButton>
               </motion.div>
             )}
 
@@ -1243,101 +1144,99 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
                 {/* Form Fields */}
                 <div className="space-y-3">
                   <div>
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">
+                    <label htmlFor="booking-name" className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">
                       {t('fullNameLabel')} {isParty && t('partyContactNote')}
                     </label>
-                    <input
+                    <Input id="booking-name"
                       type="text"
                       required
                       placeholder={t('clientNamePlaceholder')}
                       value={clientName}
                       onChange={(e) => setClientName(e.target.value)}
-                      className="w-full px-4 py-2.5 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">
+                      <label htmlFor="booking-email" className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">
                         {t('emailAddressLabel')}
                       </label>
-                      <input
+                      <Input id="booking-email"
                         type="email"
                         required
                         placeholder={t('clientEmailPlaceholder')}
                         value={clientEmail}
                         onChange={(e) => setClientEmail(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">
+                      <label htmlFor="booking-phone" className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1 block">
                         {t('phoneLabel')}
                       </label>
-                      <input
+                      <Input id="booking-phone"
                         type="tel"
                         placeholder="(555) 019-2834"
                         value={clientPhone}
                         onChange={(e) => setClientPhone(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-primary)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                       />
                     </div>
                   </div>
                 </div>
 
                 {/* Summary & Policies Card */}
-                <div className="p-4 rounded-2xl bg-blue-500/5 border border-blue-500/20 text-xs space-y-2.5">
-                  <div className="space-y-1.5">
-                    {guests.map((g, i) => {
-                      const srv = serviceById(g.serviceId);
-                      const stf = g.staffId === 'anyone' ? null : staffById(g.staffId);
+                <Card className="space-y-3 !p-4">
+                  <ul className="space-y-3" role="list">
+                    {guests.map((guest, index) => {
+                      const service = serviceById(guest.serviceId);
+                      const specialist = staffById(guest.staffId);
+                      const guestName = guest.name.trim() || (isParty ? `${t('guestLabel')} ${index + 1}` : '');
                       return (
-                        <div key={g.id} className="flex justify-between items-center font-semibold text-[var(--text-primary)]">
-                          <span className="truncate">
-                            {g.name.trim() || (isParty ? `${t('guestLabel')} ${i + 1}` : srv?.name)} {isParty && `· ${srv?.name}`}
+                        <li key={guest.id} className="flex items-start gap-3">
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-secondary)]" aria-hidden="true">
+                            <Icon regular={Cut24Regular} size="sm" tone="secondary" />
                           </span>
-                          <span className="font-extrabold flex-shrink-0">${srv?.price}</span>
-                        </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold text-[var(--text-primary)]">{service?.name}</p>
+                            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                              {[guestName, specialist?.name || t('anyoneAvailable')].filter(Boolean).join(' · ')}
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-right text-sm font-semibold tabular-nums text-[var(--text-primary)]">${service?.price}</span>
+                        </li>
                       );
                     })}
-                  </div>
+                  </ul>
 
-                  <div className="flex justify-between text-[11px] text-[var(--text-secondary)] pt-1 border-t border-blue-500/15">
+                  <div className="flex items-center gap-2 pl-1 text-xs font-medium text-[var(--text-secondary)]">
+                    <Icon regular={Calendar24Regular} size="sm" tone="secondary" />
                     <span>
-                      {isParty ? `${guests.length} ${t('specialistsLabel')}` : `With ${staffById(guests[0]?.staffId)?.name || t('anyoneAvailable')}`}
-                    </span>
-                    <span className="font-bold text-[var(--text-primary)]">
-                      {format(selectedDate, 'MMM d')} @ {selectedSlotTime}
+                      {new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(selectedDate)} · {selectedSlotTime}
                     </span>
                   </div>
 
-                  <div className="border-t border-blue-500/20 pt-2 flex justify-between items-center font-extrabold text-blue-600 dark:text-blue-400 text-sm">
-                    <span>{t('totalDue')}</span>
-                    <span>${partyTotal}</span>
+                  <Separator className="!my-0" />
+                  <div className="flex items-baseline justify-between gap-3 pt-3">
+                    <span className="text-xs font-semibold text-[var(--text-secondary)]">{t('totalDue')}</span>
+                    <span className="shrink-0 text-right text-base font-semibold tabular-nums text-[var(--text-primary)]">${partyTotal}</span>
                   </div>
 
-                  {/* Policy disclosures */}
-                  <div className="pt-2 border-t border-blue-500/15 text-[10px] text-[var(--text-secondary)] space-y-1">
-                    <p className="flex items-center gap-1.5">
-                      <Icon regular={ShieldCheckmark24Regular} size="sm" className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
-                      <span>{t('cancellationPolicyNotice', { hours: workspace?.cancellationNoticeHours || 24 })}</span>
-                    </p>
+                  <div className="space-y-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
+                    <Alert variant="info" className="!items-center [&>span]:!mt-0 [&>div>div]:!mt-0">
+                      {t('cancellationPolicyNotice', { hours: workspace?.cancellationNoticeHours || 24 })}
+                    </Alert>
                     {workspace?.depositRequiredPercent ? (
-                      <p className="flex items-center gap-1.5">
-                        <Icon regular={Tag24Regular} size="sm" className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
-                        <span>
-                          {t('depositRequiredPolicy', { percent: workspace.depositRequiredPercent })} · ${depositAmount}
+                      <p className="flex items-start gap-1.5">
+                        <Icon regular={Tag24Regular} size="sm" tone="secondary" className="shrink-0" />
+                        <span className="min-w-0 flex-1">
+                          {t('depositRequiredPolicy', { percent: workspace.depositRequiredPercent })}
                         </span>
+                        <span className="shrink-0 text-right font-semibold tabular-nums text-[var(--text-primary)]">${depositAmount}</span>
                       </p>
                     ) : null}
                   </div>
-                </div>
+                </Card>
 
-                {bookingError && (
-                  <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-[11px] font-bold text-red-600 dark:text-red-400">
-                    {bookingError}
-                  </div>
-                )}
+                {bookingError && <Alert variant="danger">{bookingError}</Alert>}
 
                 {/* Invisible Anti-Bot Honeypot Trap */}
                 <div className="hidden opacity-0 pointer-events-none absolute -z-50" aria-hidden="true">
@@ -1352,13 +1251,12 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
                 </div>
 
                 {/* Final Submit Button */}
-                <motion.button
-                  whileTap={{ scale: 0.97 }}
-                  disabled={submitting}
+                <PillButton variant="primary" size="lg"
+                  disabled={submitting || !clientName.trim() || !clientEmail.trim()}
                   onClick={handleConfirmBooking}
-                  className="btn-primary w-full py-3.5 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                  className="min-h-12 w-full"
                 >
-                  <Icon regular={ShieldCheckmark24Regular} size="sm" />
+                  <Icon filled={ShieldCheckmark24Filled} size="sm" />
                   <span>
                     {submitting
                       ? (depositAmount > 0 ? t('depositPaymentRedirect') : t('confirmingBooking'))
@@ -1368,12 +1266,12 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug?:
                       ? t('confirmPartyBtn', { count: guests.length })
                       : t('confirmBookingBtn')}
                   </span>
-                </motion.button>
+                </PillButton>
               </motion.div>
             )}
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

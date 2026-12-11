@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAirBookStore, DEMO_STAFF, DEMO_SERVICES } from '@/lib/store';
+import { isLoopbackHost, LOCAL_DEMO_COOKIE } from '@/lib/local-demo';
 import { DesktopHeader } from '@/components/DesktopHeader';
 import { DesktopSidebar, DashboardTab } from '@/components/DesktopSidebar';
 import { DateStrip } from '@/components/DateStrip';
@@ -56,16 +57,30 @@ import {
 import type { Appointment } from '@/lib/store';
 
 export default function DashboardPage() {
+  const [localDemo, setLocalDemo] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const active = process.env.NODE_ENV === 'development' &&
+      isLoopbackHost(window.location.hostname) &&
+      document.cookie.split('; ').includes(`${LOCAL_DEMO_COOKIE}=1`);
+    if (active) useAirBookStore.getState().loadDemoData();
+    setLocalDemo(active);
+  }, []);
+
+  if (localDemo === null) return null;
+  return <Dashboard localDemo={localDemo} />;
+}
+
+function Dashboard({ localDemo }: { localDemo: boolean }) {
   useInactivityLock();
-  const { toasts, addToast, dismiss } = useToast();
+  const { toasts, dismiss } = useToast();
   const { theme, workspaceId, setWorkspaceId, isDemoMode } = useAirBookStore();
   const { t } = useTranslation();
 
-  useDemoShortcut((nextDemo) => {
-    if (nextDemo) {
-      addToast(t('demoModeOn'), 'success');
-    } else {
-      addToast(`${t('demoMode')}: OFF`, 'info');
+  useDemoShortcut(() => {
+    if (localDemo) {
+      useAirBookStore.getState().clearAllData();
+      window.location.assign('/login?exitDemo=1');
     }
   });
 

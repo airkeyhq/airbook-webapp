@@ -51,6 +51,7 @@ export const MarketingModule: React.FC = () => {
   const { t } = useTranslation();
   const { addToast } = useToast();
   const workspaceId = useAirBookStore((s) => s.workspaceId);
+  const isDemoMode = useAirBookStore((s) => s.isDemoMode);
 
   // Marketing & Ledger States
   const [campaignsList, setCampaignsList] = useState<Campaign[]>([]);
@@ -96,6 +97,52 @@ export const MarketingModule: React.FC = () => {
 
   // Load Data
   const fetchData = async () => {
+    if (isDemoMode) {
+      const now = Date.now();
+      setCampaignsList([
+        {
+          id: 'demo-camp-1',
+          name: 'Weekend Glow & Blowout Flash Offer',
+          channel: 'sms',
+          audienceFilter: 'vip',
+          recipientCount: 48,
+          creditsUsed: 48,
+          messageTemplate: 'Hey {clientName}! Enjoy 15% off your weekend blowout at {businessName}. Book now: {bookingUrl}',
+          status: 'sent',
+          sentAt: new Date(now - 2 * 86400000).toISOString(),
+          createdAt: new Date(now - 2 * 86400000).toISOString(),
+        },
+        {
+          id: 'demo-camp-2',
+          name: '21-Day We Miss You Re-engagement',
+          channel: 'both',
+          audienceFilter: 'lapsed',
+          recipientCount: 34,
+          creditsUsed: 34,
+          messageTemplate: 'It has been a while, {clientName}! Reserve your next chair with Ivo or Dennis: {bookingUrl}',
+          status: 'sent',
+          sentAt: new Date(now - 5 * 86400000).toISOString(),
+          createdAt: new Date(now - 5 * 86400000).toISOString(),
+        },
+        {
+          id: 'demo-camp-3',
+          name: 'Holiday Gloss & Scalp Ritual',
+          channel: 'email',
+          audienceFilter: 'all',
+          recipientCount: 142,
+          creditsUsed: 0,
+          messageTemplate: 'Treat yourself this December at {businessName}. Limited slots available: {bookingUrl}',
+          status: 'scheduled',
+          sentAt: new Date(now + 86400000).toISOString(),
+          createdAt: new Date(now - 86400000).toISOString(),
+        },
+      ]);
+      setSmsCreditsRemaining(418);
+      setTotalClientsCount(142);
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       const qs = workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : '';
@@ -136,7 +183,7 @@ export const MarketingModule: React.FC = () => {
 
   useEffect(() => {
     fetchData();
-  }, [workspaceId]);
+  }, [workspaceId, isDemoMode]);
 
   // Auto-Save Automation Settings
   const persistAutomationSettings = async (updates: {

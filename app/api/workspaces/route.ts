@@ -4,13 +4,19 @@ import { workspaces, services, staff, schedules } from '@/db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
+import { requireAuthSession } from '@/lib/auth-guard';
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
     let { name, slug, businessType, ownerName, email, phone } = body;
 
-    try {
+    if (body.forSubscription === true) {
+      const authCheck = await requireAuthSession();
+      if (!authCheck.authenticated) return authCheck.response;
+      email = authCheck.user.email;
+      ownerName = authCheck.user.name;
+    } else try {
       const session = await auth.api.getSession({
         headers: await headers(),
       });

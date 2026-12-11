@@ -17,6 +17,7 @@ import { useTranslation } from '@/lib/i18n/useTranslation';
 import { useSmartPosition } from '@/lib/useSmartPosition';
 import { Indicator, InlineIndicator } from '@/components/primitives/Indicator';
 import { Icon } from '@/components/primitives/Icon';
+import { useAirBookStore } from '@/lib/store';
 
 export interface NotificationItem {
   id: string;
@@ -58,6 +59,7 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
   initialNotifications,
 }) => {
   const { t } = useTranslation();
+  const workspaceId = useAirBookStore((state) => state.workspaceId);
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -89,7 +91,7 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
       return;
     }
     try {
-      const res = await fetch('/api/notifications');
+      const res = await fetch(`/api/notifications?${new URLSearchParams({ workspaceId: workspaceId || '' })}`);
       const data = await res.json();
       if (data.success && Array.isArray(data.notifications)) {
         setNotifications(
@@ -117,7 +119,7 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
 
   useEffect(() => {
     fetchNotifications();
-  }, [isOpen]);
+  }, [isOpen, workspaceId]);
 
   // Click outside listener
   useEffect(() => {
@@ -139,7 +141,7 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
       await fetch('/api/notifications', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ all: true }),
+        body: JSON.stringify({ all: true, workspaceId }),
       });
     } catch (e) {
       console.warn('Failed to mark all notifications as read:', e);
@@ -152,7 +154,7 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
       await fetch('/api/notifications', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, isRead: true }),
+        body: JSON.stringify({ id, isRead: true, workspaceId }),
       });
     } catch (e) {
       console.warn('Failed to mark notification as read:', e);
@@ -162,7 +164,7 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
   const clearReadNotifications = async () => {
     setNotifications((prev) => prev.filter((n) => !n.isRead));
     try {
-      await fetch('/api/notifications?clearAllRead=true', {
+      await fetch(`/api/notifications?${new URLSearchParams({ clearAllRead: 'true', workspaceId: workspaceId || '' })}`, {
         method: 'DELETE',
       });
     } catch (e) {

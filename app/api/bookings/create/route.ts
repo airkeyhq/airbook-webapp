@@ -1,9 +1,11 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { db } from '@/db';
-import { appointments, clients, services, staff } from '@/db/schema';
-import { eq, and } from 'drizzle-orm';
+import { appointments, clients, services, staff, workspaces } from '@/db/schema';
+import { eq, and, or, sql } from 'drizzle-orm';
 import { getActiveWorkspaceId } from '@/lib/workspace';
-import { sendBookingNotifications } from '@/lib/notifications';
+import { notifyConfirmedBookings } from '@/lib/booking-notifications';
+import { Pool } from '@neondatabase/serverless';
+import { drizzle } from 'drizzle-orm/neon-serverless';
 import { randomUUID } from 'crypto';
 
 function addMinutesToTime(hhmm: string, minutes: number): string {
@@ -64,6 +66,13 @@ export async function POST(req: Request) {
     }
 
     const workspaceId = await getActiveWorkspaceId(providedWorkspaceId);
+    const isStorefront = body.source === 'storefront';
+    const [workspace] = await db.select({
+      depositPercent: workspaces.depositRequiredPercent,
+      stripeAccountId: workspaces.stripeAccountId,
+    })
+      .from(workspaces).where(eq(workspaces.id, workspaceId)).limit(1);
+    if (!workspace) return NextResponse.json({ error: 'Workspace not found.' }, { status: 404 });
     const isParty = rawGuests.length > 1;
     const groupId = isParty ? randomUUID() : null;
 
@@ -106,8 +115,6 @@ export async function POST(req: Request) {
     const defaultServiceId = dbServices[0].id;
 
     const guests = rawGuests.map((g) => {
-      const duration = g.durationMinutes || 45;
-      const priceCents = g.priceCents ?? (g.price !== undefined ? Math.round(Number(g.price) * 100) : 7500);
       const guestStart = g.startTime || startTime;
 
       // Validate that staffId and serviceId exist in DB, else use valid workspace default
@@ -116,6 +123,9 @@ export async function POST(req: Request) {
 
       const matchedService = dbServices.find((s) => s.id === g.serviceId);
       const validServiceId = matchedService ? matchedService.id : defaultServiceId;
+      const service = matchedService || dbServices[0];
+      const duration = isStorefront ? service.durationMinutes : g.durationMinutes || 45;
+      const priceCents = isStorefront ? service.priceCents : g.priceCents ?? (g.price !== undefined ? Math.round(Number(g.price) * 100) : 7500);
 
       return {
         guestName: g.guestName?.trim() || clientName,
@@ -128,8 +138,17 @@ export async function POST(req: Request) {
       };
     });
 
-    // Atomic Database Transaction: check every guest's slot & create the whole party together
-    const result = await db.transaction(async (tx) => {
+    const depositCents = isStorefront
+      ? Math.round(guests.reduce((total, guest) => total + guest.priceCents, 0) * workspace.depositPercent / 100)
+      : 0;
+    if (depositCents > 0 && (!workspace.stripeAccountId || workspace.stripeAccountId.startsWith('acct_simulated') ||
+      !process.env.STRIPE_SECRET_KEY || process.env.STRIPE_SECRET_KEY.includes('mock') ||
+      !process.env.STRIPE_WEBHOOK_SECRET || process.env.STRIPE_WEBHOOK_SECRET.includes('mock'))) {
+      return NextResponse.json({ error: 'Online deposits are unavailable. Please contact the studio to book.' }, { status: 503 });
+    }
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    const result = await drizzle(pool).transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${workspaceId}))`);
       for (const guest of guests) {
         const existingBooking = await tx
           .select()
@@ -139,7 +158,9 @@ export async function POST(req: Request) {
               eq(appointments.staffId, guest.staffId),
               eq(appointments.dateStr, dateStr),
               eq(appointments.startTime, guest.startTime),
-              eq(appointments.status, 'confirmed')
+              or(eq(appointments.status, 'confirmed'), and(
+                eq(appointments.status, 'pending'), eq(appointments.paymentStatus, 'awaiting_deposit'),
+              ))
             )
           );
 
@@ -153,7 +174,7 @@ export async function POST(req: Request) {
         let activeClientId: string | null = null;
 
         // Check if explicit clientId was passed from client suggestions
-        if (clientId) {
+        if (clientId && !isStorefront) {
           const [matchedClient] = await tx
             .select()
             .from(clients)
@@ -179,7 +200,8 @@ export async function POST(req: Request) {
             .where(
               and(
                 eq(clients.workspaceId, workspaceId),
-                eq(clients.name, guest.guestName)
+                eq(clients.name, guest.guestName),
+                isStorefront && clientEmail ? eq(clients.email, clientEmail) : undefined
               )
             );
 
@@ -226,8 +248,8 @@ export async function POST(req: Request) {
             endTime: guest.endTime,
             durationMinutes: guest.durationMinutes,
             priceCents: guest.priceCents,
-            status: 'confirmed',
-            paymentStatus: 'pending',
+            status: depositCents > 0 ? 'pending' : 'confirmed',
+            paymentStatus: depositCents > 0 ? 'awaiting_deposit' : 'pending',
             notes: notes || null,
           })
           .returning();
@@ -236,25 +258,13 @@ export async function POST(req: Request) {
       }
 
       return createdAppointments;
-    });
+    }).finally(() => pool.end());
 
-    // Dispatch notifications & persist to workspace inbox
-    for (const b of result) {
-      const staffMember = dbStaff.find((s) => s.id === b.staffId);
-      const serviceItem = dbServices.find((s) => s.id === b.serviceId);
-
-      sendBookingNotifications({
-        workspaceId,
-        subscriberId: clientEmail || clientPhone || `sub_${b.clientId}`,
-        clientName: b.guestName || clientName,
-        clientEmail,
-        clientPhone,
-        serviceName: serviceItem?.name || 'Hair & Styling Service',
-        staffName: staffMember?.name || 'Specialist',
-        dateStr,
-        startTime: b.startTime,
-        price: (b.priceCents || 0) / 100,
-      }).catch((err) => console.warn('Background notification error:', err));
+    if (depositCents === 0) {
+      after(() => notifyConfirmedBookings(workspaceId, result.map((booking) => booking.id), {
+        email: clientEmail,
+        phone: clientPhone,
+      }).catch((error) => console.warn('Booking notification error:', error)));
     }
 
     return NextResponse.json({
@@ -262,6 +272,7 @@ export async function POST(req: Request) {
       booking: result[0],
       bookings: result,
       groupId,
+      depositCents,
     });
   } catch (err: any) {
     if (err?.message === 'SLOT_ALREADY_BOOKED') {

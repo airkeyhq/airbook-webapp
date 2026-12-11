@@ -1,4 +1,9 @@
 export type PlanTier = 'free' | 'solo' | 'team' | 'scale';
+export type PaidPlanTier = Exclude<PlanTier, 'free'>;
+
+export function isPaidPlanTier(value: unknown): value is PaidPlanTier {
+  return value === 'solo' || value === 'team' || value === 'scale';
+}
 
 export type PlanFeature =
   | 'unlimited_bookings'
@@ -31,6 +36,8 @@ export interface PlanDefinition {
   limits: PlanLimits;
   features: PlanFeature[];
 }
+
+export const PAID_PLAN_TRIAL_DAYS = 7;
 
 export const AIRBOOK_PLAN_DEFINITIONS: Record<PlanTier, PlanDefinition> = {
   free: {

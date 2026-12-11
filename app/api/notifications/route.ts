@@ -1,9 +1,18 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/db';
 import { notifications } from '@/db/schema';
-import { eq, and, desc } from 'drizzle-orm';
+import { eq, and, desc, isNull, or, sql } from 'drizzle-orm';
 import { getActiveWorkspaceId } from '@/lib/workspace';
 import { sendCustomNotification } from '@/lib/notifications';
+import { getAuthSession } from '@/lib/auth-guard';
+
+async function visibleInbox(workspaceId: string) {
+  const session = await getAuthSession();
+  const recipient = sql<string>`${notifications.metadata}->>'recipientUserId'`;
+  return and(eq(notifications.workspaceId, workspaceId), session?.user.id
+    ? or(isNull(recipient), eq(recipient, session.user.id))
+    : isNull(recipient));
+}
 
 export async function GET(req: Request) {
   try {
@@ -16,7 +25,7 @@ export async function GET(req: Request) {
     const allNotifications = await db
       .select()
       .from(notifications)
-      .where(eq(notifications.workspaceId, workspaceId))
+      .where(await visibleInbox(workspaceId))
       .orderBy(desc(notifications.createdAt));
 
     const filtered = allNotifications.filter((n) => {
@@ -56,6 +65,9 @@ export async function POST(req: Request) {
 
     if (!message) {
       return NextResponse.json({ error: 'Notification message is required.' }, { status: 400 });
+    }
+    if (metadata?.recipientUserId != null) {
+      return NextResponse.json({ error: 'Targeted alerts are created by booking events.' }, { status: 400 });
     }
 
     const workspaceId = await getActiveWorkspaceId(providedWorkspaceId);
@@ -107,7 +119,7 @@ export async function PATCH(req: Request) {
       await db
         .update(notifications)
         .set({ isRead: true })
-        .where(and(eq(notifications.workspaceId, workspaceId), eq(notifications.isRead, false)));
+        .where(and(await visibleInbox(workspaceId), eq(notifications.isRead, false)));
 
       return NextResponse.json({ success: true, message: 'All notifications marked as read.' });
     }
@@ -117,7 +129,7 @@ export async function PATCH(req: Request) {
       const [updated] = await db
         .update(notifications)
         .set({ isRead: isRead !== undefined ? isRead : true })
-        .where(and(eq(notifications.id, id), eq(notifications.workspaceId, workspaceId)))
+        .where(and(eq(notifications.id, id), await visibleInbox(workspaceId)))
         .returning();
 
       return NextResponse.json({ success: true, notification: updated });
@@ -142,7 +154,7 @@ export async function DELETE(req: Request) {
     if (clearAllRead === 'true') {
       await db
         .delete(notifications)
-        .where(and(eq(notifications.workspaceId, workspaceId), eq(notifications.isRead, true)));
+        .where(and(await visibleInbox(workspaceId), eq(notifications.isRead, true)));
 
       return NextResponse.json({ success: true, message: 'Cleared all read notifications.' });
     }
@@ -150,7 +162,7 @@ export async function DELETE(req: Request) {
     if (id) {
       await db
         .delete(notifications)
-        .where(and(eq(notifications.id, id as any), eq(notifications.workspaceId, workspaceId)));
+        .where(and(eq(notifications.id, id), await visibleInbox(workspaceId)));
 
       return NextResponse.json({ success: true, message: 'Notification deleted.' });
     }

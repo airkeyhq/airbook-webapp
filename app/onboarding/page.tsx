@@ -8,6 +8,7 @@ import { Logo, CircleCloudIcon } from '@/components/Logo';
 import { useAirBookStore } from '@/lib/store';
 import { useSession } from '@/lib/auth-client';
 import { useTranslation } from '@/lib/i18n/useTranslation';
+import { AIRBOOK_PLAN_DEFINITIONS, getPlanPricing, isPaidPlanTier, PAID_PLAN_TRIAL_DAYS, type PaidPlanTier } from '@/lib/plans';
 import { Icon } from '@/components/primitives/Icon';
 import {
   ArrowLeft24Filled,
@@ -56,6 +57,21 @@ export default function OnboardingPage() {
 
   const [step, setStep] = useState<Step>(1);
   const [direction, setDirection] = useState(1);
+  const [selection, setSelection] = useState<{ plan: PaidPlanTier; cycle: 'monthly' | 'yearly' }>();
+  const [createdWorkspaceId, setCreatedWorkspaceId] = useState<string>();
+  const [submitFailed, setSubmitFailed] = useState(false);
+
+  React.useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    const plan = query.get('plan');
+    if (!isPaidPlanTier(plan)) return;
+    setSelection({ plan, cycle: query.get('cycle') === 'monthly' ? 'monthly' : 'yearly' });
+    const workspaceId = query.get('workspaceId');
+    if (workspaceId) {
+      setCreatedWorkspaceId(workspaceId);
+      setStep(4);
+    }
+  }, []);
 
   // Step 1 state
   const [nameInput, setNameInput] = useState('');
@@ -99,42 +115,69 @@ export default function OnboardingPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const handleFinish = async () => {
+    if (submitting) return;
     setSubmitting(true);
-    const wsName = nameInput.trim() || 'My Business';
-    setWorkspaceName(wsName);
-    if (selectedType) setBusinessType(selectedType);
-
+    setSubmitFailed(false);
     try {
-      const slugValue = slugInput.trim() || wsName.toLowerCase().replace(/[^a-z0-9-]/g, '-');
-      const res = await fetch('/api/workspaces', {
+      let workspaceId = createdWorkspaceId;
+      if (!workspaceId) {
+        const wsName = nameInput.trim();
+        const slug = slugInput.trim() || wsName.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+        const res = await fetch('/api/workspaces', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: wsName,
+            slug,
+            businessType: selectedType || 'salon',
+            ownerName: session?.user?.name,
+            email: session?.user?.email,
+            forSubscription: Boolean(selection),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || typeof data.workspace?.id !== 'string') throw new Error();
+        workspaceId = data.workspace.id as string;
+        setCreatedWorkspaceId(workspaceId);
+        setWorkspaceName(wsName);
+        setWorkspaceSlug(data.workspace.slug || slug);
+        setWorkspaceId(workspaceId);
+        if (selectedType) setBusinessType(selectedType);
+      }
+
+      if (!selection) {
+        router.push('/dashboard');
+        return;
+      }
+
+      setWorkspaceId(workspaceId);
+      const query = new URLSearchParams({ plan: selection.plan, cycle: selection.cycle, workspaceId });
+      window.history.replaceState(null, '', `/onboarding?${query}`);
+      const checkout = await fetch('/api/payments/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: wsName,
-          slug: slugValue,
-          businessType: selectedType || 'salon',
-          ownerName: session?.user?.name || 'Owner',
-          email: session?.user?.email,
+          type: 'subscription',
+          plan: selection.plan,
+          billingCycle: selection.cycle,
+          currency: 'USD',
+          workspaceId,
+          fromOnboarding: true,
         }),
       });
-      const data = await res.json();
-      if (data?.workspace?.slug) {
-        setWorkspaceSlug(data.workspace.slug);
-      } else {
-        setWorkspaceSlug(slugValue);
-      }
-      if (data?.workspace?.id) {
-        setWorkspaceId(data.workspace.id);
-      }
-    } catch (err) {
-      console.error('Failed to create workspace in DB:', err);
+      const { url } = await checkout.json();
+      if (!checkout.ok || typeof url !== 'string') throw new Error();
+      window.location.assign(url);
+    } catch {
+      setSubmitFailed(true);
     } finally {
       setSubmitting(false);
-      router.push('/dashboard');
     }
   };
 
   const progressPercent = ((step - 1) / 3) * 100;
+  const rates = selection ? getPlanPricing(selection.plan, 'USD') : null;
+  const trialCharge = rates && selection?.cycle === 'yearly' ? rates.yearly * 12 : rates?.monthly;
 
   return (
     <div className="min-h-screen bg-[#F5F6FA] dark:bg-[#0C0C10] flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden">
@@ -434,18 +477,29 @@ export default function OnboardingPage() {
 
                 <div>
                   <h2 className="text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
-                    {t('youreAllSet')}
+                    {selection ? t('pricingReviewTrial') : t('youreAllSet')}
                   </h2>
                   <p className="text-sm text-[var(--text-secondary)] mt-2 max-w-xs mx-auto leading-relaxed">
-                    {nameInput ? (
+                    {selection ? AIRBOOK_PLAN_DEFINITIONS[selection.plan].name : nameInput ? (
                       t('workspaceIsReady', { name: nameInput })
                     ) : (
                       t('workspaceReady')
                     )}{' '}
-                    {inviteEmails.length > 0 &&
+                    {!selection && inviteEmails.length > 0 &&
                       t('invitesSentCount', { count: inviteEmails.length })}
                   </p>
                 </div>
+
+                {selection && trialCharge !== undefined && (
+                  <p className="max-w-sm rounded-2xl bg-black/5 p-4 text-sm leading-relaxed text-[var(--text-primary)] dark:bg-white/5">
+                    {t('pricingTrialCardTerms', {
+                      total: new Intl.NumberFormat(language, { style: 'currency', currency: 'USD' }).format(trialCharge),
+                      interval: t(selection.cycle === 'yearly' ? 'pricingPerYear' : 'pricingTrialPerMonth'),
+                      days: PAID_PLAN_TRIAL_DAYS,
+                    })}
+                  </p>
+                )}
+                {submitFailed && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{t('somethingWentWrong')}</p>}
 
                 <div className="grid grid-cols-2 gap-3 w-full max-w-xs text-xs">
                   {[
@@ -524,9 +578,11 @@ export default function OnboardingPage() {
                 whileHover={{ scale: 1.02 }}
                 type="button"
                 onClick={handleFinish}
+                disabled={submitting}
+                aria-busy={submitting}
                 className="px-8 py-3 rounded-2xl bg-[#2BB5FF] hover:bg-[#1A8EFF] text-white font-extrabold text-xs shadow-xl shadow-[#2BB5FF]/30 flex items-center gap-2 transition-all"
               >
-                <span>{t('openDashboard')}</span>
+                <span>{t(selection ? 'pricingContinueToCheckout' : 'openDashboard')}</span>
                 <Icon filled={ArrowRight24Filled} size="sm" />
               </motion.button>
             )}
